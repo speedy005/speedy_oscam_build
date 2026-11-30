@@ -117,7 +117,9 @@ def resolve_release_tag(version, *, opener=None):
                 "Unexpected GitHub tag reference."
             )
 
-        if document.get("url") != url:
+        reference_url = API_ROOT + "/git/refs/tags/" + tag
+
+        if document.get("url") not in (url, reference_url):
             raise GitHubTagError(
                 "Unexpected GitHub reference URL."
             )
