@@ -1,0 +1,32 @@
+[
+  {
+    "key": "default",
+    "name": "OSCam Standardquelle",
+    "url": "https://git.streamboard.tv/common/oscam.git",
+    "origin": "catalog_default"
+  },
+  {
+    "key": "speedy_oscam_git",
+    "name": "Speedy OSCam Git",
+    "url": "https://github.com/speedy005/oscam-git",
+    "origin": "github"
+  },
+  {
+    "key": "oscam_mirror_emu",
+    "name": "OSCam Mirror EMU",
+    "url": "https://github.com/oscam-mirror/oscam-emu",
+    "origin": "github"
+  },
+  {
+    "key": "speedy_oscam_emu",
+    "name": "Speedy OSCam EMU",
+    "url": "https://github.com/speedy005/Oscam-emu",
+    "origin": "github"
+  },
+  {
+    "key": "ncam_speedy_dany",
+    "name": "NCam Speedy Dany",
+    "url": "https://github.com/speedy005/NCam-speedy_dany",
+    "origin": "github"
+  }
+]

@@ -1,0 +1,12 @@
+Origin:
+  s3_releases/support/toolchains.cfg
+
+Original project:
+  Simplebuild 3
+
+License:
+  GNU General Public License v3.0
+  See TOOLCHAINS-LICENSE-GPL-3.0.txt
+
+The original s3_releases directory remains unchanged.
+These files are maintained as application-owned toolchain definitions.

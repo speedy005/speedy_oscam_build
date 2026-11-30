@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "application": "Speedy OSCam Build",
+  "python_version": "3.14",
+  "platform": "linux",
+  "architecture": "x86_64",
+  "packages": [
+    {
+      "name": "annotated-doc",
+      "version": "0.0.6"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0"
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0"
+    },
+    {
+      "name": "click",
+      "version": "8.5.1"
+    },
+    {
+      "name": "fastapi",
+      "version": "0.163.2"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0"
+    },
+    {
+      "name": "idna",
+      "version": "3.20"
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.45.2"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.3"
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.4"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.54.0"
+    }
+  ],
+  "dependency_versions_resolved": true,
+  "wheel_files_verified": false,
+  "package_hashes_verified": false,
+  "offline_installation_ready": false,
+  "installation_authorized": false,
+  "download_authorized": false,
+  "reference_only": true
+}

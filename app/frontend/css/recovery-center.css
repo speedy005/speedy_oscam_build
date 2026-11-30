@@ -1,0 +1,146 @@
+
+.rc-center[hidden] {
+    display: none !important;
+}
+
+.rc-center {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+.rc-hero, .rc-status, .rc-panel, .rc-metric {
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--panel);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rc-hero {
+    background: linear-gradient(125deg, #142b40, #101b2b);
+}
+
+.rc-hero h1 {
+    margin: 10px 0;
+    font-size: clamp(24px, 4vw, 34px);
+    color: var(--cyan-bright);
+}
+
+.rc-center h2 {
+    margin: 8px 0 12px;
+    font-size: 18px;
+}
+
+.rc-center p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.rc-eyebrow {
+    color: var(--cyan);
+    font-size: 11px;
+    letter-spacing: 1.6px;
+}
+
+.rc-status {
+    --rc-state: var(--orange);
+    border-left: 4px solid var(--rc-state);
+}
+
+.rc-status[data-status="ready"] {
+    --rc-state: var(--green);
+}
+
+.rc-status[data-status="busy"] {
+    --rc-state: var(--cyan);
+}
+
+.rc-status[data-status="recovery_required"] {
+    --rc-state: var(--red);
+}
+
+.rc-status h2 {
+    color: var(--rc-state);
+    font-size: 25px;
+}
+
+.rc-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+
+.rc-metric {
+    display: grid;
+    gap: 12px;
+}
+
+.rc-metric span {
+    color: var(--muted);
+}
+
+.rc-metric strong {
+    color: var(--cyan-bright);
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+}
+
+.rc-toolbar, .rc-command {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.rc-toolbar span, .rc-footer {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.rc-command {
+    background: var(--bg-soft);
+    padding: 14px;
+    border-radius: 8px;
+}
+
+.rc-command code {
+    flex: 1;
+    color: var(--cyan-bright);
+    overflow-wrap: anywhere;
+}
+
+.rc-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+}
+
+.rc-details dt {
+    color: var(--muted);
+}
+
+.rc-details dd {
+    margin: 0;
+}
+
+.rc-center button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.rc-center button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
+@media (max-width: 550px) {
+    .rc-metrics, .rc-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rc-hero, .rc-panel, .rc-status, .rc-metric {
+        padding: 15px;
+    }
+}

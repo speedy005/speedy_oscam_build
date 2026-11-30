@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d18">
+    <meta name="description" content="Speedy OSCam Build - Build management dashboard">
+    <title>Speedy OSCam Build</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/patch-center.css">
+    <link rel="stylesheet" href="/static/css/build-center.css">
+<link rel="stylesheet" href="/static/css/configuration-studio.css">
+<link rel="stylesheet" href="css/configuration-backups.css">
+    <link rel="stylesheet" href="/static/css/recovery-center.css">
+    <link rel="stylesheet" href="/static/css/branding.css">
+</head>
+<body>
+    <div class="app-shell">
+
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-mark speedy-brand-mark">
+                    <img src="/static/images/speedy_oscam_build.png"
+                         alt="" width="42" height="42">
+                </div>
+                <div class="brand-copy">
+                    <strong>SPEEDY</strong>
+                    <span>OSCAM BUILD</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label" data-i18n="nav.dashboard">WORKSPACE</span>
+
+                <nav class="navigation">
+                    <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                        <span class="nav-icon">◈</span>
+                        <span data-i18n="nav.dashboard">Dashboard</span>
+                    </a>
+                    <a href="#sources" class="nav-link" data-page="sources">
+                        <span class="nav-icon">⌘</span>
+                        <span data-i18n="nav.sources">Sources</span>
+                    </a>
+                    <a href="#toolchains" class="nav-link" data-page="toolchains">
+                        <span class="nav-icon">⚙</span>
+                        <span data-i18n="nav.toolchains">Toolchains</span>
+                    </a>
+                    <a href="#builds" class="nav-link" data-page="builds">
+                        <span class="nav-icon">▣</span>
+                        <span data-i18n="nav.builds">Builds</span>
+                    </a>
+<a href="#configuration" class="nav-link" data-page="configuration">
+    <span>Configuration Studio</span>
+</a>
+
+                    <a href="#patches" class="nav-link" data-page="patches">
+                        <span class="nav-icon">⌁</span>
+                        <span data-i18n="nav.patches">Patches</span>
+                    </a>
+                    <a href="#profiles" class="nav-link" data-page="profiles">
+                        <span class="nav-icon">▤</span>
+                        <span data-i18n="nav.profiles">Profiles</span>
+                    </a>
+                    <a href="#libraries" class="nav-link" data-page="libraries">
+                        <span class="nav-icon">▦</span>
+                        <span data-i18n="nav.libraries">Libraries</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-section secondary-navigation">
+                <span class="sidebar-label">SYSTEM</span>
+
+                <nav class="navigation">
+                    <a href="#recovery" class="nav-link" data-page="recovery">
+                        <span class="nav-icon">◇</span>
+                        <span>Recovery Center</span>
+                    </a>
+                    <a href="#logs" class="nav-link" data-page="logs">
+                        <span class="nav-icon">≡</span>
+                        <span data-i18n="nav.logs">Logs</span>
+                    </a>
+                    <a href="#settings" class="nav-link" data-page="settings">
+                        <span class="nav-icon">⚙</span>
+                        <span data-i18n="nav.settings">Settings</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="connection-indicator">
+                    <span class="status-dot" id="api-indicator"></span>
+                    <div>
+                        <strong>API CONNECTION</strong>
+                        <small id="api-status">Connecting...</small>
+                    </div>
+                </div>
+                <div class="sidebar-version">SPEEDY BUILD <span>v0.1.0</span></div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="icon-button mobile-menu" id="mobile-menu" aria-label="Toggle navigation">
+                        ☰
+                    </button>
+                    <div class="breadcrumb">
+                        <span>WORKSPACE</span>
+                        <span class="breadcrumb-separator">/</span>
+                        <strong id="breadcrumb-current">Dashboard</strong>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="system-indicator">
+                        <span class="status-dot" id="system-indicator"></span>
+                        <span id="system-status">Checking system...</span>
+                    </div>
+
+                    <div class="language-control">
+                        <span class="language-icon">◎</span>
+                        <select id="language-selector" aria-label="Select language">
+                            <option value="en">English</option>
+                            <option value="de">Deutsch</option>
+                            <option value="bg">Български</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="it">Italiano</option>
+                            <option value="nl">Nederlands</option>
+                            <option value="pl">Polski</option>
+                            <option value="pt">Português</option>
+                            <option value="tr">Türkçe</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-container">
+
+                <section id="settings-view" hidden>
+                    <section class="page-heading">
+                        <div>
+                            <div class="eyebrow">
+                                <span class="eyebrow-line"></span>
+                                CONFIGURATION
+                            </div>
+                            <h1>Settings</h1>
+                            <p>Configure the default OSCam Git source.</p>
+                        </div>
+                    </section>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-kicker">SOURCE CONTROL</span>
+                                <h2>Default Git Repository</h2>
+                            </div>
+                        </div>
+
+                        <form id="source-settings-form" class="source-form">
+                            <div class="form-field">
+                                <label for="settings-source-key">
+                                    Git Repository
+                                </label>
+                                <select id="settings-source-key"
+                                        name="source_key" required>
+                                    <option value="default">
+                                        Default OSCam source
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="settings-source-revision">
+                                    Revision
+                                </label>
+                                <input id="settings-source-revision"
+                                       name="revision"
+                                       type="text"
+                                       value="HEAD"
+                                       maxlength="255"
+                                       placeholder="HEAD, branch, tag or commit">
+                                <small>
+                                    HEAD uses the remote default branch on a
+                                    new checkout. Existing checkouts are not
+                                    updated automatically.
+                                </small>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit"
+                                        class="button button-primary">
+                                    Save Source Settings
+                                </button>
+                            </div>
+
+                            <p id="source-settings-message"
+                               class="source-form-message"
+                               role="status"></p>
+                        </form>
+                    </article>
+                </section>
+
+
+
+                <section class="page-heading">
+                    <div>
+                        <div class="eyebrow">
+                            <span class="eyebrow-line"></span>
+                            BUILD ENVIRONMENT
+                        </div>
+                        <h1 data-i18n="dashboard.title">Dashboard</h1>
+                        <p data-i18n="dashboard.welcome">Welcome to Speedy OSCam Build.</p>
+                    </div>
+
+                    <div class="heading-actions">
+                        <button class="button button-secondary" id="refresh-dashboard">
+                            <span>↻</span>
+                            <span data-i18n="common.refresh">Refresh</span>
+                        </button>
+                        <button class="button button-primary" data-action="new-build">
+                            <span>＋</span>
+                            <span data-i18n="builds.create">New Build</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="speedy-brand-banner" aria-label="Speedy OSCam Build Station">
+                    <div class="speedy-brand-artwork">
+                        <img src="/static/images/speedy_oscam_build.png"
+                             alt="Speedy OSCam Build Station"
+                             width="2172" height="724">
+                    </div>
+                    <div class="speedy-brand-description">
+                        <span class="speedy-brand-kicker">STANDALONE BUILD ENVIRONMENT</span>
+                        <h2>Speedy OSCam Build Station</h2>
+                        <p>Independent build management, protected execution and recovery diagnostics.</p>
+                        <div class="speedy-brand-features">
+                            <span>LOCAL WORKSPACE</span>
+                            <span>PROTECTED BUILDS</span>
+                            <span>RECOVERY CENTER</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="status-grid">
+                    <article class="status-card">
+                        <div class="status-card-top">
+                            <span class="card-label">OPERATING SYSTEM</span>
+                            <span class="card-symbol">▤</span>
+                        </div>
+                        <div class="metric-value" id="os-name">Detecting...</div>
+                        <div class="metric-description" id="os-details">System information</div>
+                        <div class="card-accent"></div>
+                    </article>
+
+                    <article class="status-card">
+                        <div class="status-card-top">
+                            <span class="card-label">ARCHITECTURE</span>
+                            <span class="card-symbol">⌘</span>
+                        </div>
+                        <div class="metric-value" id="architecture">--</div>
+                        <div class="metric-description">Host architecture</div>
+                        <div class="card-accent"></div>
+                    </article>
+
+                    <article class="status-card">
+                        <div class="status-card-top">
+                            <span class="card-label">TOOLCHAINS</span>
+                            <span class="card-symbol">⚙</span>
+                        </div>
+                        <div class="metric-value" id="toolchain-count">--</div>
+                        <div class="metric-description" id="toolchain-details">Loading catalog...</div>
+                        <div class="card-accent"></div>
+                    </article>
+
+                    <article class="status-card">
+                        <div class="status-card-top">
+                            <span class="card-label">BUILD BACKEND</span>
+                            <span class="card-symbol">◉</span>
+                        </div>
+                        <div class="metric-value" id="backend-status">Checking...</div>
+                        <div class="metric-description" id="backend-version">Speedy OSCam Build</div>
+                        <div class="card-accent"></div>
+                    </article>
+                </section>
+
+                <section class="dashboard-grid">
+
+                    <div class="content-column">
+                        <article class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">ENVIRONMENT</span>
+                                    <h2 data-i18n="dashboard.system">System Overview</h2>
+                                </div>
+                                <span class="panel-indicator" id="system-check-badge">CHECKING</span>
+                            </div>
+
+                            <div class="system-overview" id="system-overview">
+                                <div class="loading-placeholder">
+                                    <span class="loading-spinner"></span>
+                                    <span data-i18n="common.loading">Loading...</span>
+                                </div>
+                            </div>
+
+                            <div class="panel-footer">
+                                <span id="system-check-time">Not checked yet</span>
+                                <button class="text-button" id="run-system-check">
+                                    Run system check →
+                                </button>
+                            </div>
+                        </article>
+
+                        <article class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">BUILD ACTIVITY</span>
+                                    <h2 data-i18n="builds.title">Builds</h2>
+                                </div>
+                                <a href="#builds" class="text-button">View all →</a>
+                            </div>
+
+                            <div class="empty-state" id="recent-builds">
+                                <div class="empty-icon">▣</div>
+                                <strong>No builds yet</strong>
+                                <p>Your build sessions will appear here.</p>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="content-column">
+                        <article class="panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">QUICK ACCESS</span>
+                                    <h2 data-i18n="dashboard.quick_actions">Quick Actions</h2>
+                                </div>
+                            </div>
+
+                            <div class="quick-actions">
+                                <button class="quick-action" data-action="new-source">
+                                    <span class="quick-icon">⌘</span>
+                                    <span>
+                                        <strong data-i18n="sources.add">Add Source</strong>
+                                        <small>Connect a source repository</small>
+                                    </span>
+                                    <span class="quick-arrow">→</span>
+                                </button>
+
+                                <button class="quick-action" data-action="toolchains">
+                                    <span class="quick-icon">⚙</span>
+                                    <span>
+                                        <strong data-i18n="toolchains.title">Toolchains</strong>
+                                        <small>Manage cross-compilers</small>
+                                    </span>
+                                    <span class="quick-arrow">→</span>
+                                </button>
+
+                                <button class="quick-action" data-action="new-build">
+                                    <span class="quick-icon">▣</span>
+                                    <span>
+                                        <strong data-i18n="builds.create">Create Build</strong>
+                                        <small>Configure a new build session</small>
+                                    </span>
+                                    <span class="quick-arrow">→</span>
+                                </button>
+
+                                <button class="quick-action" data-action="patches">
+                                    <span class="quick-icon">⌁</span>
+                                    <span>
+                                        <strong data-i18n="patches.title">Patch Manager</strong>
+                                        <small>Manage source modifications</small>
+                                    </span>
+                                    <span class="quick-arrow">→</span>
+                                </button>
+                            </div>
+                        </article>
+
+                        <article class="panel backend-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">STANDALONE BACKEND</span>
+                                    <h2>Speedy OSCam Build</h2>
+                                </div>
+                                <span class="backend-icon">SB</span>
+                            </div>
+
+                            <p class="backend-description">
+                                Native Python build management backend.
+                            </p>
+
+                            <div class="backend-info">
+                                <div>
+                                    <span>BACKEND VERSION</span>
+                                    <strong id="local-backend-version">--</strong>
+                                </div>
+                                <div>
+                                    <span>CONNECTION</span>
+                                    <strong id="local-backend-status">Checking...</strong>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+
+                </section>
+
+                <section id="sources-view" class="sources-view" hidden>
+                    <section class="page-heading">
+                        <div>
+                            <div class="eyebrow"><span class="eyebrow-line"></span> SOURCE MANAGEMENT</div>
+                            <h1>Source Repositories</h1>
+                            <p>Manage OSCam source repositories and local source directories.</p>
+                        </div>
+                        <div class="heading-actions">
+                            <button class="button button-secondary" id="refresh-sources">↻ Refresh</button>
+                            <button class="button button-primary" id="show-source-form"><span>＋</span><span>Add Source</span></button>
+                        </div>
+                    </section>
+
+                    <article class="panel source-form-panel" id="source-form-panel" hidden>
+                        <div class="panel-header">
+                            <div><span class="panel-kicker">NEW REPOSITORY</span><h2>Add Source</h2></div>
+                        </div>
+                        <form id="source-form" class="source-form">
+                            <label>Source name
+                                <input name="name" required maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" placeholder="e.g. oscam-upstream">
+                            </label>
+                            <label>Source type
+                                <select name="source_type" id="source-type">
+                                    <option value="git">Git repository</option>
+                                    <option value="svn">SVN repository</option>
+                                    <option value="local">Local directory</option>
+                                </select>
+                            </label>
+                            <label id="source-repository-field" hidden>Source repository
+                                <select name="source_repository" id="source-repository">
+                                    <option value="">Loading repositories...</option>
+                                </select>
+                            </label>
+                            <label id="source-url-field">Repository URL
+                                <input name="url" type="url" maxlength="2048" placeholder="https://git.streamboard.tv/common/oscam">
+                            </label>
+                            <label id="source-path-field" hidden>Local source path
+                                <input name="local_path" maxlength="2048" placeholder="/home/user/oscam">
+                            </label>
+                            <label>Revision (optional)
+                                <input name="revision" maxlength="200" placeholder="master, branch, tag or commit">
+                            </label>
+                            <div class="source-form-actions">
+                                <button class="button button-primary" type="submit">Register Source</button>
+                                <button class="button button-secondary" type="button" id="cancel-source-form">Cancel</button>
+                            </div>
+                            <p class="source-form-message" id="source-form-message" role="status"></p>
+                        </form>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div><span class="panel-kicker">REGISTERED REPOSITORIES</span><h2>Available Sources</h2></div>
+                            <span class="panel-indicator" id="sources-count">LOADING</span>
+                        </div>
+                        <div id="sources-list" class="sources-list">
+                            <div class="loading-placeholder">Loading sources...</div>
+                        </div>
+                    </article>
+                </section>
+
+                <section id="toolchains-view" class="toolchains-view" hidden>
+                    <section class="page-heading">
+                        <div>
+                            <div class="eyebrow"><span class="eyebrow-line"></span> CROSS-COMPILER MANAGEMENT</div>
+                            <h1>Toolchains</h1>
+                            <p>Inspect available cross-compilers and verify installed toolchains.</p>
+                        </div>
+                        <div class="heading-actions">
+                            <button class="button button-secondary" id="refresh-toolchains">↻ Refresh</button>
+                        </div>
+                    </section>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-kicker">TOOLCHAIN CATALOG</span>
+                                <h2>Available Toolchains</h2>
+                            </div>
+                            <span class="panel-indicator" id="toolchains-page-count">LOADING</span>
+                        </div>
+                        <div id="speedy-download-summary"
+             class="toolchain-metadata"
+             role="status"
+             aria-live="polite">
+            Loading download availability...
+        </div>
+        <div id="toolchains-list" class="toolchains-list">
+                            <div class="loading-placeholder">Loading toolchains...</div>
+                        </div>
+                    </article>
+                    <article class="panel" id="speedy-update-panel">
+        <div class="panel-header">
+            <div>
+                <span class="panel-kicker">TOOLCHAIN UPDATER</span>
+                <h2>Toolchain Updates</h2>
+            </div>
+        </div>
+
+        <p id="speedy-update-summary" role="status"
+           aria-live="polite">
+            Update status not loaded.
+        </p>
+
+        <div class="toolchain-item-actions">
+            <button type="button"
+                    class="button button-secondary"
+                    id="speedy-check-updates">
+                Check for Updates
+            </button>
+
+            <button type="button"
+                    class="button button-secondary"
+                    id="speedy-update-all"
+                    disabled>
+                Update All
+            </button>
+        </div>
+
+        <div id="speedy-update-list"
+             class="toolchains-list"></div>
+
+        <pre id="speedy-update-result"
+             class="toolchain-check-result"
+             role="status"
+             aria-live="polite"
+             hidden></pre>
+    </article>
+
+    <article class="panel" id="toolchain-build-templates-panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-kicker">TOOLCHAIN BUILD TEMPLATES</span>
+                                <h2>Create Toolchains – Templates</h2>
+                                <p>Browse bundled build configurations. Building is not enabled yet.</p>
+                            </div>
+                            <span class="panel-indicator" id="build-templates-count">LOADING</span>
+                        </div>
+
+                        <div class="toolchain-item">
+                            <div class="toolchain-item-info">
+                                <label for="build-template-method">Build method</label>
+                                <select id="build-template-method">
+                                    <option value="ALL">All methods</option>
+                                    <option value="CTNG">crosstool-NG</option>
+                                    <option value="OESDK">OpenEmbedded SDK</option>
+                                    <option value="ANDK">Android NDK</option>
+                                    <option value="FREETZ">Freetz</option>
+                                </select>
+
+                                <label for="build-template-select">Build template</label>
+                                <select id="build-template-select">
+                                    <option value="">Loading templates...</option>
+                                </select>
+
+                                <div id="build-template-summary" class="toolchain-metadata">
+                                    Select a template to inspect its configuration.
+                                </div>
+
+                                <pre id="build-template-details"
+                                     class="toolchain-check-result"
+                                     hidden></pre>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+
+
+
+<section id="configuration-view" class="view" hidden>
+    <div class="cs-studio">
+        <header class="cs-hero">
+            <div class="cs-eyebrow">Speedy OSCam Build Station</div>
+            <h2>Configuration Studio</h2>
+            <p>Module selection, dependencies and library requirements</p>
+        </header>
+
+        <div class="cs-toolbar">
+            <select id="cs-workspace" aria-label="Build workspace">
+                <option value="">Select workspace</option>
+            </select>
+            <button id="cs-refresh" type="button">Refresh</button>
+        </div>
+
+        <div class="cs-warning">
+            Preview mode. Configuration writes are disabled.
+            <div id="cs-compatibility">Not checked</div>
+        </div>
+
+        <div id="cs-message" role="status">Select a workspace.</div>
+
+        <div class="cs-toolbar">
+            <input id="cs-search" type="search"
+                   placeholder="Search modules..."
+                   aria-label="Search modules">
+            <span>Pending changes: <strong id="cs-count">0</strong></span>
+        </div>
+
+        <div class="cs-layout">
+            <div id="cs-modules" class="cs-module-grid"></div>
+            <aside class="cs-panel">
+                <h3>Selected Toolchain</h3>
+                <div id="cs-toolchain">Not selected</div>
+                <hr>
+                <h3>Library Requirements</h3>
+                <p>Availability not verified</p>
+                <div id="cs-libraries"></div>
+            </aside>
+        </div>
+
+        <div class="cs-panel">
+            <h3>Configuration Actions</h3>
+            <label class="cs-option">
+                <input type="checkbox" id="cs-compress">
+                Request binary compression
+            </label>
+            <div class="cs-toolbar">
+                <button id="cs-preview" type="button">Preview Changes</button>
+                <button id="cs-reset" type="button">Reset Selection</button>
+                <button id="cs-apply" type="button" disabled>
+                    Apply Configuration
+                </button>
+            </div>
+            <pre id="cs-report">No preview calculated.</pre>
+
+<section id="cb-panel" class="cb-panel">
+    <div class="cb-heading">
+        <div>
+            <h2>Configuration Backup Center</h2>
+            <p class="cb-subtitle">
+                Verified snapshots and controlled restoration
+            </p>
+        </div>
+        <button id="cb-refresh" type="button" disabled>
+            Refresh backups
+        </button>
+    </div>
+
+    <div class="cb-statistics">
+        <div class="cb-stat">
+            Verified snapshots
+            <strong id="cb-count">0</strong>
+        </div>
+        <div class="cb-stat">
+            Invalid entries
+            <strong id="cb-invalid">0</strong>
+        </div>
+    </div>
+
+    <div class="cb-layout">
+        <div>
+            <h3>Available backups</h3>
+            <div id="cb-list"></div>
+        </div>
+
+        <div>
+            <h3>Configuration comparison</h3>
+            <div id="cb-comparison"></div>
+            <div class="cb-actions">
+                <button id="cb-restore" type="button" disabled>
+                    Restore configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <p id="cb-message" role="status">
+        Select a prepared workspace.
+    </p>
+</section>
+
+        </div>
+    </div>
+</section>
+<section id="builds-view" class="build-center" hidden>
+    <section class="page-heading">
+        <div>
+            <div class="eyebrow">STANDALONE BUILD ENGINE</div>
+            <h1>Build Control Center</h1>
+            <p>Configure and prepare isolated OSCam builds.</p>
+        </div>
+        <button class="button button-secondary" id="bc-refresh">
+            Refresh
+        </button>
+    </section>
+
+    <div class="pc-metrics">
+        <article class="status-card">
+            <span class="card-label">BUILD SESSIONS</span>
+            <div class="metric-value" id="bc-count">0</div>
+        </article>
+        <article class="status-card">
+            <span class="card-label">PREPARED WORKSPACES</span>
+            <div class="metric-value" id="bc-prepared-count">0</div>
+        </article>
+    </div>
+
+    <p id="bc-message" role="status" aria-live="polite"></p>
+
+    <fieldset id="bc-output-options">
+        <legend>Build output options</legend>
+        <label>
+            <input type="checkbox" id="bc-keep-debug">
+            Keep debug binary
+        </label>
+        <label>
+            <input type="checkbox" id="bc-keep-list-smargo">
+            Keep list_smargo binary
+        </label>
+        <label>
+            <input type="checkbox" id="bc-archive-binary" checked>
+            Create TAR.GZ archive
+        </label>
+    </fieldset>
+
+
+    <div class="pc-grid">
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <span class="panel-kicker">CONFIGURATION</span>
+                    <h2>Build Configuration</h2>
+                </div>
+            </div>
+            <div class="pc-body">
+                <label>Build name
+                    <input id="bc-name" maxlength="120"
+                           value="OSCam-Emu-Icam">
+                </label>
+                <label>Source repository
+                    <select id="bc-source"></select>
+                </label>
+                <label>Installed toolchain
+                    <select id="bc-toolchain"></select>
+                </label>
+                <div class="pc-actions">
+                    <button class="button button-secondary"
+                            id="bc-preflight" disabled>
+                        Run Preflight
+                    </button>
+                    <button class="button button-primary"
+                            id="bc-create" disabled>
+                        Create Session
+                    </button>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <span class="panel-kicker">ISOLATED SOURCE TREE</span>
+                    <h2>Workspace Management</h2>
+                </div>
+            </div>
+            <div class="pc-body">
+                <label>Build session
+                    <select id="bc-session"></select>
+                </label>
+                <div class="pc-item" id="bc-session-info">
+                    No session selected.
+                </div>
+                <button class="button button-primary"
+                        id="bc-prepare" disabled>
+                    Prepare Workspace
+                </button>
+                <button class="button button-secondary"
+                        id="bc-patches" disabled>
+                    Open Patch Management
+                </button>
+
+<button id="bc-configuration" type="button" disabled>
+    Configuration Studio
+</button>
+
+                <button class="button button-primary"
+                        id="bc-start" disabled>
+                    Start Build
+                </button>
+                <small>Build execution is disabled during development.</small>
+            </div>
+        </article>
+    </div>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Operation Report</h2></div>
+        <div class="pc-body">
+            <pre id="bc-report" class="toolchain-check-result">
+No operation performed.</pre>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <h2>Build Console</h2>
+            <button class="button button-secondary"
+                    id="bc-log-refresh" disabled>
+                Refresh Log
+            </button>
+        </div>
+        <div class="pc-body">
+            <pre id="bc-log" class="toolchain-check-result">
+No session selected.</pre>
+        </div>
+    </article>
+</section>
+
+<section id="patches-view" class="patch-center" hidden>
+    <section class="page-heading">
+        <div>
+            <div class="eyebrow">LOCAL PATCH MANAGEMENT</div>
+            <h1>Patch Management Center</h1>
+            <p>Manage patches, ordered selections and reusable profiles.</p>
+        </div>
+        <button class="button button-secondary" id="pc-refresh">
+            ↻ Refresh
+        </button>
+    </section>
+
+    <div class="pc-metrics">
+        <article class="status-card">
+            <span class="card-label">PATCH LIBRARY</span>
+            <div class="metric-value" id="pc-count">--</div>
+        </article>
+        <article class="status-card">
+            <span class="card-label">PATCH PROFILES</span>
+            <div class="metric-value" id="pc-profile-count">--</div>
+        </article>
+        <article class="status-card">
+            <span class="card-label">SELECTED PATCHES</span>
+            <div class="metric-value" id="pc-selected-count">0</div>
+        </article>
+    </div>
+
+    <p id="pc-message" role="status" aria-live="polite"></p>
+
+    <div class="pc-grid">
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <span class="panel-kicker">LOCAL FILES</span>
+                    <h2>Patch Library</h2>
+                </div>
+            </div>
+            <div class="pc-body">
+                <input id="pc-search" type="search"
+                       placeholder="Search patches"
+                       aria-label="Search patches">
+                <input id="pc-file" type="file"
+                       accept=".patch"
+                       aria-label="Select local patch">
+                <button class="button button-secondary" id="pc-import">
+                    Import local patch
+                </button>
+                <div id="pc-library"></div>
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <div>
+                    <span class="panel-kicker">PATCH SEQUENCE</span>
+                    <h2>Selected Patches</h2>
+                </div>
+            </div>
+            <div class="pc-body">
+                <div id="pc-selection"></div>
+                <label>
+                    <input type="checkbox" id="pc-webif">
+                    WebIf patch identification
+                </label>
+                <button class="button button-primary" id="pc-validate">
+                    Validate selection
+                </button>
+                <small>Automatic backup is required before applying patches.</small>
+            </div>
+        </article>
+    </div>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <span class="panel-kicker">REUSABLE CONFIGURATIONS</span>
+                <h2>Patch Profiles</h2>
+            </div>
+        </div>
+        <div class="pc-body">
+            <label>Profile name
+                <input id="pc-name" maxlength="100">
+            </label>
+            <label>Description
+                <textarea id="pc-description" maxlength="2000"></textarea>
+            </label>
+            <div class="pc-actions">
+                <button class="button button-primary" id="pc-save">
+                    Save new profile
+                </button>
+                <button class="button button-secondary" id="pc-new">
+                    New profile
+                </button>
+            </div>
+            <input id="pc-profile-file" type="file"
+                   accept=".json,application/json"
+                   aria-label="Select profile JSON">
+            <button class="button button-secondary" id="pc-profile-import">
+                Import profile
+            </button>
+            <div id="pc-profiles"></div>
+        </div>
+    </article>
+
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <span class="panel-kicker">TRANSACTIONAL OPERATIONS</span>
+                <h2>Workspace Control Center</h2>
+            </div>
+        </div>
+        <div class="pc-body">
+            <label>Prepared build workspace
+                <select id="pc-workspace">
+                    <option value="">Select workspace</option>
+                </select>
+            </label>
+            <button type="button" class="button button-secondary"
+                    id="pc-workspace-refresh">
+                Refresh workspaces
+            </button>
+            <div class="pc-item" id="pc-workspace-info">
+                No workspace selected.
+            </div>
+            <div class="pc-operation-grid">
+                <div class="pc-item">
+                    <strong>Patch Management</strong>
+                    <button class="button button-secondary"
+                            id="pc-preview" disabled>
+                        Preview patches
+                    </button>
+                    <button class="button button-primary"
+                            id="pc-apply" disabled>
+                        Apply patches
+                    </button>
+                </div>
+                <div class="pc-item">
+                    <strong>Repatch Management</strong>
+                    <button class="button button-secondary"
+                            id="pc-repatch-preview" disabled>
+                        Preview replacement
+                    </button>
+                    <button class="button button-primary"
+                            id="pc-repatch" disabled>
+                        Replace patches
+                    </button>
+                </div>
+                <div class="pc-item">
+                    <strong>Recovery Management</strong>
+                    <button class="button button-secondary"
+                            id="pc-restore-preview" disabled>
+                        Verify restoration
+                    </button>
+                    <button class="button button-secondary"
+                            id="pc-restore" disabled>
+                        Restore original
+                    </button>
+                </div>
+            </div>
+            <small>
+                Original backups are mandatory.
+                Restoration and replacement discard subsequent
+                workspace modifications.
+            </small>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <span class="panel-kicker">VERIFIED SNAPSHOTS</span>
+                <h2>Backup Management</h2>
+            </div>
+        </div>
+        <div class="pc-body">
+            <button class="button button-secondary"
+                    id="pc-backups-refresh">
+                Inspect local backups
+            </button>
+            <div id="pc-backups">
+                Backup inspection not yet requested.
+            </div>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Operation Report</h2></div>
+        <div class="pc-body">
+            <pre id="pc-report" class="toolchain-check-result"
+                 aria-live="polite">No operation performed.</pre>
+        </div>
+    </article>
+</section>
+
+
+<section id="recovery-view" class="rc-center" hidden>
+    <header class="rc-hero">
+        <span class="rc-eyebrow">PROTECTED BUILD RUNTIME</span>
+        <h1>Recovery Center</h1>
+        <p>Local, read-only runtime diagnostics.</p>
+    </header>
+
+    <article class="rc-status" id="rc-status"
+             data-status="unavailable"
+             aria-live="polite">
+        <span class="rc-eyebrow">RUNTIME STATUS</span>
+        <h2 id="rc-title">Status unavailable</h2>
+        <p id="rc-message">Waiting for diagnostics.</p>
+    </article>
+
+    <div class="rc-toolbar">
+        <button type="button" class="button button-secondary"
+                id="rc-refresh">Refresh status</button>
+        <span id="rc-updated">Not yet updated</span>
+    </div>
+
+    <div class="rc-metrics">
+        <article class="rc-metric">
+        <span>Reserved tasks</span>
+        <strong id="rc-reserved">—</strong>
+    </article>
+<article class="rc-metric">
+        <span>Active tasks</span>
+        <strong id="rc-active">—</strong>
+    </article>
+<article class="rc-metric">
+        <span>Managed build IDs</span>
+        <strong id="rc-processes">—</strong>
+    </article>
+<article class="rc-metric">
+        <span>Pending archives</span>
+        <strong id="rc-pending-archive">—</strong>
+    </article>
+<article class="rc-metric">
+        <span>Process journals</span>
+        <strong id="rc-journal-entries">—</strong>
+    </article>
+<article class="rc-metric">
+        <span>Invalid journal entries</span>
+        <strong id="rc-invalid-entries">—</strong>
+    </article>
+<article class="rc-metric">
+        <span>Supervision failures</span>
+        <strong id="rc-failures">—</strong>
+    </article>
+    </div>
+
+    <article class="rc-panel">
+        <h2>Runtime details</h2>
+        <dl class="rc-details">
+            <dt>Journal status</dt>
+            <dd id="rc-journal-status">Unknown</dd>
+            <dt>Task admission</dt>
+            <dd id="rc-admission">Unknown</dd>
+            <dt>Build availability</dt>
+            <dd id="rc-build-available">Unknown</dd>
+            <dt>Automatic recovery</dt>
+            <dd>Disabled</dd>
+        </dl>
+        <p>Status information is not a startup authorization.</p>
+    </article>
+
+    <article class="rc-panel">
+        <h2>Offline diagnostics</h2>
+        <p>If startup is refused, run this command from the
+           Build Station directory with its Python environment:</p>
+        <div class="rc-command">
+            <code id="rc-command">python -m app --diagnose</code>
+            <button type="button" class="button button-secondary"
+                    id="rc-copy">Copy command</button>
+        </div>
+        <p id="rc-copy-message" aria-live="polite"></p>
+        <p>Do not remove runtime locks or process journals
+           based solely on this diagnostic snapshot.</p>
+    </article>
+
+    <footer class="rc-footer">
+        Read-only diagnostics · Standalone · No S3 connection
+    </footer>
+</section>
+
+<footer class="page-footer">
+                    <span>© 2026 Speedy OSCam Build</span>
+                    <span>OPEN SOURCE <span class="footer-separator">•</span> COMMUNITY DRIVEN</span>
+                </footer>
+
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script src="/static/js/recovery-center.js" defer></script>
+    <script src="/static/js/app.js" defer></script>
+    <script src="/static/js/patch-center.js" defer></script>
+    <script src="/static/js/build-center.js" defer></script>
+<script src="/static/js/configuration-studio.js"></script>
+<script src="js/configuration-backups.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+Origin:
+  s3_releases/support/crosstool/templates
+
+Original project:
+  Simplebuild 3
+
+License:
+  GNU General Public License v3.0
+  See TOOLCHAINS-LICENSE-GPL-3.0.txt
+
+Included resources:
+  84 original toolchain build templates
+
+Template types:
+  37 crosstool-NG (CTNG)
+  33 OpenEmbedded SDK (OESDK)
+   9 Android NDK (ANDK)
+   5 Freetz
+
+Migration:
+  All 84 templates were copied without content changes.
+  SHA-256 checks confirmed byte-for-byte identity
+  with the original Simplebuild 3 templates.
+
+The original s3_releases directory remains unchanged.
+
+These templates are maintained as application-owned resources
+for Speedy OSCam Build.
+
+The application must not require s3_releases at runtime.

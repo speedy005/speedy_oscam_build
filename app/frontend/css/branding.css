@@ -1,0 +1,109 @@
+/* Speedy OSCam Build Station - local original artwork */
+
+.speedy-brand-mark {
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.speedy-brand-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.speedy-brand-banner[hidden] {
+    display: none !important;
+}
+
+.speedy-brand-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+    padding: 26px;
+    margin-bottom: 26px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(
+        135deg, rgba(0, 217, 255, .07), var(--panel)
+    );
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+
+.speedy-brand-artwork {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+
+.speedy-brand-artwork img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 620px;
+    max-height: 340px;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+.speedy-brand-description {
+    min-width: 0;
+}
+
+.speedy-brand-kicker {
+    color: var(--cyan);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.speedy-brand-description h2 {
+    margin: 12px 0;
+    font-size: clamp(22px, 3vw, 36px);
+    line-height: 1.2;
+}
+
+.speedy-brand-description p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.speedy-brand-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.speedy-brand-features span {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--cyan);
+    font-size: 10px;
+    letter-spacing: .6px;
+}
+
+@media (max-width: 900px) {
+    .speedy-brand-banner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        padding: 20px;
+    }
+
+    .speedy-brand-description {
+        text-align: center;
+    }
+
+    .speedy-brand-features {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .speedy-brand-banner {
+        padding: 14px;
+        gap: 16px;
+    }
+}

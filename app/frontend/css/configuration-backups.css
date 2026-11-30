@@ -1,0 +1,146 @@
+.cb-panel {
+    margin-top: 24px;
+    padding: 22px;
+    border: 1px solid #28414d;
+    border-radius: 16px;
+    background: #101b24;
+    color: #e5edf5;
+}
+
+.cb-heading,
+.cb-card-heading,
+.cb-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cb-heading h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.cb-subtitle {
+    color: #94a9b8;
+    font-size: .85rem;
+}
+
+.cb-statistics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.cb-stat {
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #29434f;
+    background: #142530;
+}
+
+.cb-stat strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 1.8rem;
+    color: #5eead4;
+}
+
+.cb-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+}
+
+.cb-backup-card {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    border: 1px solid #29434f;
+    background: #142530;
+}
+
+.cb-backup-card p {
+    margin: 0;
+    color: #b5c5d3;
+}
+
+.cb-verified {
+    color: #6ee7b7;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.cb-hash {
+    overflow-wrap: anywhere;
+    color: #91a7b8;
+    font-family: monospace;
+}
+
+.cb-difference {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px;
+    border-bottom: 1px solid #29434f;
+    font-size: .85rem;
+}
+
+.cb-difference strong {
+    overflow-wrap: anywhere;
+}
+
+.cb-enabled {
+    color: #6ee7b7;
+}
+
+.cb-disabled {
+    color: #fda4af;
+}
+
+.cb-panel button {
+    padding: 10px 15px;
+    border-radius: 9px;
+    border: 1px solid #287f86;
+    background: #153e48;
+    color: #e5edf5;
+    cursor: pointer;
+}
+
+.cb-panel button:hover:not(:disabled) {
+    background: #1c5662;
+}
+
+.cb-panel button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+#cb-restore:not(:disabled) {
+    background: #0e7490;
+    border-color: #22d3ee;
+}
+
+#cb-message {
+    padding: 12px;
+    margin-top: 16px;
+    border-radius: 9px;
+    background: #142530;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .cb-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .cb-panel {
+        padding: 14px;
+    }
+}

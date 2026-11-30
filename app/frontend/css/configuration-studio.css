@@ -1,0 +1,253 @@
+#configuration-view {
+    --cs-panel: #101b2b;
+    --cs-border: #25364d;
+    --cs-accent: #00d9ff;
+    --cs-muted: #91a4bd;
+}
+
+.cs-studio {
+    display: grid;
+    gap: 20px;
+    color: #e4edf8;
+}
+
+.cs-hero {
+    padding: 26px;
+    border: 1px solid var(--cs-border);
+    border-radius: 16px;
+    background: linear-gradient(125deg, #142b40, #101b2b);
+}
+
+.cs-hero h2 {
+    color: var(--cs-accent);
+    margin: 8px 0;
+    font-size: 26px;
+}
+
+.cs-eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--cs-muted);
+    text-transform: uppercase;
+}
+
+.cs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.cs-toolbar select,
+.cs-toolbar input[type="search"] {
+    flex: 1;
+    min-width: 180px;
+    padding: 12px;
+    background: #080d18;
+    color: #e4edf8;
+    border: 1px solid var(--cs-border);
+    border-radius: 9px;
+}
+
+.cs-studio button {
+    padding: 11px 18px;
+    border-radius: 9px;
+    border: 1px solid #24617a;
+    background: #12374a;
+    color: var(--cs-accent);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.cs-studio button:hover:not(:disabled) {
+    border-color: var(--cs-accent);
+}
+
+.cs-studio button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.cs-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.cs-panel,
+.cs-group {
+    background: var(--cs-panel);
+    border: 1px solid var(--cs-border);
+    border-radius: 12px;
+    padding: 18px;
+    min-width: 0;
+}
+
+.cs-module-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 14px;
+}
+
+.cs-group h3,
+.cs-panel h3 {
+    color: var(--cs-accent);
+    margin: 0 0 16px;
+    font-size: 16px;
+}
+
+.cs-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 0;
+    border-bottom: 1px solid #203047;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.cs-option input[type="checkbox"] {
+    accent-color: var(--cs-accent);
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.cs-protected {
+    color: var(--cs-muted);
+    margin-left: auto;
+    font-size: 10px;
+}
+
+.cs-library-group {
+    margin-bottom: 18px;
+}
+
+.cs-library-group h4 {
+    font-size: 12px;
+    color: var(--cs-muted);
+    margin: 0 0 8px;
+}
+
+.cs-chip {
+    display: inline-block;
+    margin: 3px;
+    padding: 6px 9px;
+    background: #142f43;
+    border: 1px solid #24495e;
+    color: #83eaff;
+    border-radius: 6px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.cs-warning {
+    color: #ffb454;
+    background: #29231e;
+    border: 1px solid #57452c;
+    border-radius: 9px;
+    padding: 12px;
+    font-size: 13px;
+}
+
+#cs-report {
+    max-height: 440px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #080d18;
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 12px;
+    color: #b8d8e8;
+}
+
+#cs-message {
+    color: var(--cs-muted);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+    .cs-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Configuration Studio local library inventory */
+
+.cs-inventory {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(0, 217, 255, .2);
+}
+
+.cs-inventory h3 {
+    color: #83eaff;
+    margin-bottom: 14px;
+}
+
+.cs-inventory-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.cs-inventory-item {
+    background: rgba(0, 217, 255, .035);
+    border: 1px solid rgba(130, 180, 210, .16);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 9px;
+    overflow-wrap: anywhere;
+}
+
+.cs-inventory-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cs-inventory-item p {
+    margin: 7px 0;
+    font-size: .85rem;
+}
+
+.cs-inventory-status {
+    font-size: .72rem;
+    border-radius: 5px;
+    padding: 4px 8px;
+    background: rgba(130, 180, 210, .08);
+}
+
+.cs-status-detected {
+    color: #30e6a1;
+}
+
+.cs-status-not_found,
+.cs-status-architecture_mismatch {
+    color: #ff637e;
+}
+
+.cs-status-review_required,
+.cs-inventory-notice {
+    color: #ffb454;
+}
+
+.cs-status-unavailable {
+    color: #a0aec0;
+}
+
+.cs-inventory details {
+    margin-top: 10px;
+    font-size: .8rem;
+}
+
+.cs-inventory summary {
+    color: #83eaff;
+    cursor: pointer;
+}
