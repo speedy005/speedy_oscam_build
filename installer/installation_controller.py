@@ -585,7 +585,7 @@ def prepare_local_program_workflow(
 
         if (
             preparation["bootstrap_packages"] != 1
-            or preparation["dependency_packages"] != 14
+            or preparation["dependency_packages"] != 15
             or preparation["installation_performed"] is not False
         ):
             raise ValueError("Unexpected package preparation.")
@@ -726,7 +726,7 @@ def prepare_local_workflow(
 
         if (
             prepared["bootstrap_packages"] != 1
-            or prepared["dependency_packages"] != 14
+            or prepared["dependency_packages"] != 15
         ):
             raise ValueError("Unexpected package inventory.")
 
@@ -795,14 +795,26 @@ def prepare_local_environment_command(
 
     command = plan["create_command"]
 
+    from installer.python_environment import (
+        _speedy_venv_scm_options,
+    )
+
     if (
         not isinstance(command, list)
-        or len(command) != 6
-        or command[1:5] != [
-            "-I", "-m", "venv", "--without-pip"
-        ]
-        or command[5] != str(environment)
+        or not command
+        or not isinstance(command[0], str)
+        or not Path(command[0]).is_absolute()
+        or not Path(command[0]).is_file()
     ):
+        raise ValueError("Unexpected environment creation command.")
+
+    expected_arguments = [
+        "-I", "-m", "venv", "--without-pip",
+        *_speedy_venv_scm_options(command[0]),
+        str(environment),
+    ]
+
+    if command[1:] != expected_arguments:
         raise ValueError("Unexpected environment creation command.")
 
     base = Path(command[0])
@@ -1221,7 +1233,7 @@ def execute_local_package_installation(
             *dependency_wheels,
         )
 
-        if len(wheels) != 15:
+        if len(wheels) != 16:
             raise ValueError("Incomplete local package inventory.")
 
         if runtime_diagnostics:
@@ -1425,7 +1437,7 @@ def execute_local_installation_workflow(
 
     layout = InstallationLayout(program, runtime)
 
-    with runtime_instance_lock(runtime, create=False):
+    with runtime_instance_lock(runtime, create=True):
         _require_production_runtime_clear(runtime)
 
         verify_manifest(program, manifest)

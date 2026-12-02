@@ -1671,7 +1671,7 @@ def resolve_ctng_template_configuration(template):
         "build_started": False,
         "checkout_started": False,
         "execution_authorized": False,
-        "s3_required": False,
+        "nitro_required": False,
         "github_release_required": False,
     }
 
@@ -1836,7 +1836,7 @@ def prepare_ctng_build_configuration(
         "checkout_started": False,
         "execution_authorized": False,
         "installation_authorized": False,
-        "s3_required": False,
+        "nitro_required": False,
         "github_release_required": False,
     }
 
@@ -1901,7 +1901,7 @@ def resolve_freetz_template_configuration(template):
         "build_started": False,
         "checkout_started": False,
         "execution_authorized": False,
-        "s3_required": False,
+        "nitro_required": False,
         "github_release_required": False,
     }
 

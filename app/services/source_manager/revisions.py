@@ -88,15 +88,29 @@ def get_git_head_commit(
     checkout_path: Path,
     *,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> str:
     """Return the full checked-out Git commit SHA without network access."""
     import re
 
     root = Path(checkout_path).expanduser().resolve()
-    ensure_git_repository_root(root, timeout_seconds=timeout_seconds)
+    root_options = {"timeout_seconds": timeout_seconds}
+    if command_runner is not None:
+        root_options["command_runner"] = command_runner
+
+    ensure_git_repository_root(root, **root_options)
+
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    run_command = (
+        subprocess.run
+        if command_runner is None
+        else command_runner
+    )
 
     try:
-        result = subprocess.run(
+        result = run_command(
             ["git", "-C", str(root), "rev-parse", "--verify", "HEAD^{commit}"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
@@ -189,15 +203,27 @@ def ensure_clean_git_worktree(
     checkout_path: Path,
     *,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> None:
     """Reject revision changes when a Git worktree contains local changes."""
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
     root = Path(checkout_path).expanduser().resolve()
 
     if not root.is_dir():
         raise SourceCheckoutError("Git-Checkout-Verzeichnis existiert nicht.")
 
     try:
-        result = subprocess.run(
+        result = (
+            subprocess.run
+            if command_runner is None
+            else command_runner
+        )(
             [
                 "git",
                 "-C",
@@ -233,6 +259,7 @@ def ensure_git_repository_root(
     checkout_path: Path,
     *,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> None:
     """Require an existing checkout to be the root of its own Git worktree."""
     root = Path(checkout_path).expanduser().resolve()
@@ -240,8 +267,17 @@ def ensure_git_repository_root(
     if not root.is_dir():
         raise SourceCheckoutError("Git-Checkout-Verzeichnis existiert nicht.")
 
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    run_command = (
+        subprocess.run
+        if command_runner is None
+        else command_runner
+    )
+
     try:
-        result = subprocess.run(
+        result = run_command(
             [
                 "git",
                 "-C",
@@ -280,11 +316,19 @@ def inspect_git_update_readiness(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> dict[str, str]:
     """Check a managed Git checkout before an explicitly requested update.
 
     This function never contacts a remote or changes Git state.
     """
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
     if source.source_type != SourceType.GIT:
         raise SourceCheckoutError(
             "Git-Update-Vorprüfung wird nur für Git-Quellen unterstützt."
@@ -307,9 +351,9 @@ def inspect_git_update_readiness(
             "Der registrierte Checkout-Pfad ist ungültig."
         )
 
-    ensure_git_repository_root(root, timeout_seconds=timeout_seconds)
-    ensure_clean_git_worktree(root, timeout_seconds=timeout_seconds)
-    commit = get_git_head_commit(root, timeout_seconds=timeout_seconds)
+    ensure_git_repository_root(root, timeout_seconds=timeout_seconds, **runner_options)
+    ensure_clean_git_worktree(root, timeout_seconds=timeout_seconds, **runner_options)
+    commit = get_git_head_commit(root, timeout_seconds=timeout_seconds, **runner_options)
 
     return {
         "source_id": source.id,
@@ -326,15 +370,24 @@ def inspect_git_fetch_safety(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> dict[str, str]:
     """Validate provenance and origin before a future explicit Git fetch.
 
     This function does not contact the network or change Git state.
     """
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
     readiness = inspect_git_update_readiness(
         source,
         source_dir=source_dir,
         timeout_seconds=timeout_seconds,
+        **runner_options,
     )
 
     if not source.commit_hash:
@@ -350,7 +403,11 @@ def inspect_git_fetch_safety(
     root = Path(readiness["checkout_path"])
 
     try:
-        result = subprocess.run(
+        result = (
+            subprocess.run
+            if command_runner is None
+            else command_runner
+        )(
             ["git", "-C", str(root), "remote", "get-url", "origin"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
@@ -388,20 +445,33 @@ def fetch_git_remote(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 120,
+    command_runner=None,
 ) -> dict[str, object]:
     """Fetch origin explicitly without switching HEAD or modifying files.
 
     The caller must hold the managed checkout operation locks.
     """
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
     safety = inspect_git_fetch_safety(
         source,
         source_dir=source_dir,
+        **runner_options,
     )
     root = Path(safety["checkout_path"])
     before = safety["head_commit"]
 
     try:
-        result = subprocess.run(
+        result = (
+            subprocess.run
+            if command_runner is None
+            else command_runner
+        )(
             [
                 "git",
                 "-c", "protocol.file.allow=never",
@@ -417,11 +487,17 @@ def fetch_git_remote(
             text=True,
             timeout=timeout_seconds,
             check=False,
-            env={
-                **os.environ,
-                "GIT_TERMINAL_PROMPT": "0",
-                "GIT_CONFIG_NOSYSTEM": "1",
-            },
+            **(
+                {
+                    "env": {
+                        **os.environ,
+                        "GIT_TERMINAL_PROMPT": "0",
+                        "GIT_CONFIG_NOSYSTEM": "1",
+                    }
+                }
+                if command_runner is None
+                else {}
+            ),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise SourceCheckoutError(
@@ -434,7 +510,7 @@ def fetch_git_remote(
             "Der Checkout wurde nicht absichtlich umgeschaltet."
         )
 
-    after = get_git_head_commit(root)
+    after = get_git_head_commit(root, **runner_options)
 
     if after != before:
         raise SourceCheckoutError(
@@ -442,7 +518,7 @@ def fetch_git_remote(
             "Weitere Aktualisierung gesperrt."
         )
 
-    ensure_clean_git_worktree(root)
+    ensure_clean_git_worktree(root, **runner_options)
 
     return {
         "source_id": source.id,
@@ -456,18 +532,32 @@ def preview_git_update(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> dict[str, object]:
     """Preview locally known Git updates without fetching or changing HEAD."""
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
+
     readiness = inspect_git_update_readiness(
         source,
         source_dir=source_dir,
         timeout_seconds=timeout_seconds,
+        **runner_options,
     )
     root = Path(readiness["checkout_path"])
 
     def read_git(*args: str, optional: bool = False) -> str | None:
         try:
-            result = subprocess.run(
+            result = (
+                subprocess.run
+                if command_runner is None
+                else command_runner
+            )(
                 ["git", "-C", str(root), *args],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
@@ -554,17 +644,28 @@ def inspect_git_fast_forward_safety(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 15,
+    command_runner=None,
 ) -> dict[str, object]:
     """Validate a possible explicit fast-forward without changing Git state."""
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
+
     safety = inspect_git_fetch_safety(
         source,
         source_dir=source_dir,
         timeout_seconds=timeout_seconds,
+        **runner_options,
     )
     preview = preview_git_update(
         source,
         source_dir=source_dir,
         timeout_seconds=timeout_seconds,
+        **runner_options,
     )
 
     if preview["head_commit"] != safety["head_commit"]:
@@ -606,14 +707,24 @@ def apply_git_fast_forward(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 120,
+    command_runner=None,
 ) -> dict[str, object]:
     """Apply an explicitly requested, previously validated fast-forward.
 
     The caller must hold both managed checkout operation locks.
     """
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError("Invalid repository command runner.")
+
+    runner_options = (
+        {} if command_runner is None
+        else {"command_runner": command_runner}
+    )
+
     safety = inspect_git_fast_forward_safety(
         source,
         source_dir=source_dir,
+        **runner_options,
     )
     root = Path(str(safety["checkout_path"]))
     before = str(safety["head_commit"])
@@ -627,15 +738,19 @@ def apply_git_fast_forward(
             "Ungültiger Ziel-Commit; Update gesperrt."
         )
 
-    if get_git_head_commit(root) != before:
+    if get_git_head_commit(root, **runner_options) != before:
         raise SourceCheckoutError(
             "Git-HEAD hat sich vor dem Update verändert."
         )
 
-    ensure_clean_git_worktree(root)
+    ensure_clean_git_worktree(root, **runner_options)
 
     try:
-        result = subprocess.run(
+        result = (
+            subprocess.run
+            if command_runner is None
+            else command_runner
+        )(
             [
                 "git", "-C", str(root),
                 "-c", "merge.ff=only",
@@ -646,10 +761,14 @@ def apply_git_fast_forward(
             text=True,
             timeout=timeout_seconds,
             check=False,
-            env={
-                **os.environ,
-                "GIT_TERMINAL_PROMPT": "0",
-            },
+            **(
+                {"env": {
+                    **os.environ,
+                    "GIT_TERMINAL_PROMPT": "0",
+                }}
+                if command_runner is None
+                else {}
+            ),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise SourceCheckoutError(
@@ -662,13 +781,13 @@ def apply_git_fast_forward(
             + result.stderr.strip()[:500]
         )
 
-    after = get_git_head_commit(root)
+    after = get_git_head_commit(root, **runner_options)
     if after != target:
         raise SourceCheckoutError(
             "Git-HEAD entspricht nach dem Update nicht dem Ziel-Commit."
         )
 
-    ensure_clean_git_worktree(root)
+    ensure_clean_git_worktree(root, **runner_options)
 
     return {
         "source_id": source.id,

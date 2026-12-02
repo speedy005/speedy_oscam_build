@@ -28,6 +28,7 @@ def validate_launch_child_descriptors(
     *,
     report_fd,
     control_fd,
+    command=None,
 ):
     """Validate directory descriptors for the supervisor CLI."""
 
@@ -61,6 +62,34 @@ def validate_launch_child_descriptors(
         raise SupervisorLaunchError(
             "Supervisor child descriptors overlap control channels."
         )
+
+    from app.core.nitro_repository_fd_policy import (
+        NitroRepositoryFDPolicyError,
+        validate_repository_fd_request,
+    )
+
+    try:
+        if validate_repository_fd_request(command, pass_fds):
+            return pass_fds
+
+    except NitroRepositoryFDPolicyError:
+        raise SupervisorLaunchError(
+            "Invalid protected Nitro repository launch request."
+        ) from None
+
+    from app.core.nitro_url_fd_policy import (
+        NitroURLFDPolicyError,
+        validate_url_fd_request,
+    )
+
+    try:
+        if validate_url_fd_request(command, pass_fds):
+            return pass_fds
+
+    except NitroURLFDPolicyError:
+        raise SupervisorLaunchError(
+            "Invalid protected Nitro URL launch request."
+        ) from None
 
     for index, fd in enumerate(pass_fds):
         try:
@@ -130,8 +159,24 @@ def supervisor_command(
             pass_fds,
             report_fd=report_fd,
             control_fd=control_fd,
+            command=command,
         )
     )
+
+    from app.core.nitro_repository_fd_policy import (
+        validate_repository_fd_request,
+    )
+
+    if validate_repository_fd_request(
+        command, child_descriptors
+    ):
+        if (
+            type(timeout_seconds) not in (int, float)
+            or timeout_seconds != int(command[9])
+        ):
+            raise SupervisorLaunchError(
+                "Repository worker and supervisor timeout mismatch."
+            )
 
     if timeout_seconds is not None:
         validate_interval(timeout_seconds)
@@ -168,6 +213,7 @@ def supervisor_command(
         executable,
         "-I",
         "-S",
+        "-B",
         "-c",
         BOOTSTRAP,
         str(root),

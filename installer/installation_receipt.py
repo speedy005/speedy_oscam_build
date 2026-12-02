@@ -1503,6 +1503,16 @@ def verify_persistent_environment_integrity(
         "lib64": root / "lib",
     }
 
+    import sys
+
+    if (
+        environment.version[:2] == (3, 14)
+        and sys.getfilesystemencoding() == "utf-8"
+    ):
+        allowed_links["bin/\U0001d70bthon"] = (
+            environment.base_python
+        )
+
     links = document["environment_links"]
 
     if (

@@ -2,6 +2,7 @@
 
 import errno
 import os
+import sys
 import signal
 import subprocess
 import time
@@ -38,6 +39,54 @@ class ControlledSupervisorResult:
     no_children_remaining: bool
     stop_reason: str | None
 
+
+
+
+def _bind_update_worker_parent(command):
+    """Bind the update worker to this supervisor before spawn."""
+    # Nitro URL workers must use the dedicated sealed FD
+    # protocol. Never bind a legacy URL argv request.
+    if (
+        isinstance(command, (list, tuple))
+        and tuple(command[:6]) == (
+            sys.executable,
+            "-E",
+            "-s",
+            "-B",
+            "-m",
+            "app.services.nitro_url_worker",
+        )
+    ):
+        raise ValueError(
+            "Nitro URL worker requires dedicated FD admission."
+        )
+
+    if not isinstance(command, (list, tuple)):
+        return command
+
+    prefix = (
+        sys.executable,
+        "-E",
+        "-s",
+        "-B",
+        "-m",
+        "app.services.speedy_update_worker",
+    )
+
+    if tuple(command[:6]) != prefix:
+        return command
+
+    if len(command) != 10:
+        raise ValueError("Invalid supervised update command")
+
+    if command[6] != "@speedy-supervisor-parent":
+        return command
+
+    return (
+        *command[:6],
+        str(os.getpid()),
+        *command[7:],
+    )
 
 
 def validate_supervisor_pass_fds(pass_fds):
@@ -110,6 +159,73 @@ def validate_supervisor_pass_fds(pass_fds):
             ) from exc
 
     return pass_fds
+
+
+
+def _prepare_supervisor_child_command(command, pass_fds):
+    """Validate dedicated worker protocols before child spawn."""
+
+    from app.core.nitro_repository_fd_policy import (
+        NitroRepositoryFDPolicyError,
+        REPOSITORY_MEMFD_TARGET,
+        validate_repository_fd_request,
+        bind_repository_fd_parent,
+    )
+
+    from app.core.nitro_url_fd_policy import (
+        FD_PROTOCOL,
+        NitroURLFDPolicyError,
+        bind_url_fd_parent,
+        validate_url_fd_request,
+    )
+
+    from app.core.nitro_url_descriptor import (
+        MEMFD_NAME,
+    )
+
+    # Preserve the existing generic descriptor validation.
+    validated = validate_supervisor_pass_fds(pass_fds)
+
+    try:
+        if validate_repository_fd_request(command, validated):
+            return bind_repository_fd_parent(command, validated)
+
+    except NitroRepositoryFDPolicyError:
+        raise SupervisorError(
+            "Invalid protected Nitro repository worker request."
+        ) from None
+
+    try:
+        if validate_url_fd_request(command, validated):
+            return bind_url_fd_parent(command, validated)
+
+    except NitroURLFDPolicyError:
+        raise SupervisorError(
+            "Invalid protected Nitro URL worker request."
+        ) from None
+
+    # A Nitro URL memory descriptor is not a generic
+    # build, archive or UPX descriptor.
+    for fd in validated:
+        try:
+            target = os.readlink(f"/proc/self/fd/{fd}")
+
+        except OSError:
+            raise SupervisorError(
+                "Child descriptor identity unavailable."
+            ) from None
+
+        if target == REPOSITORY_MEMFD_TARGET:
+            raise SupervisorError(
+                "Protected repository descriptor requires dedicated worker."
+            )
+
+        if target == f"/memfd:{MEMFD_NAME} (deleted)":
+            raise SupervisorError(
+                "Protected URL descriptor requires dedicated worker."
+            )
+
+    return _bind_update_worker_parent(command)
 
 
 def execute_controlled_build(
@@ -333,7 +449,7 @@ def execute_controlled_build(
         launch_options["pass_fds"] = pass_fds
 
     child = subprocess.Popen(
-        command,
+        _prepare_supervisor_child_command(command, pass_fds),
         **launch_options,
     )
 

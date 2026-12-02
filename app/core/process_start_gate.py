@@ -72,6 +72,7 @@ class ProcessStartGate:
             sys.executable,
             "-I",
             "-S",
+            "-B",
             helper,
             str(self.child_fd),
             *arguments,

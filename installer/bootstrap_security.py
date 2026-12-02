@@ -269,6 +269,12 @@ def _verify_environment_contents(environment, base):
         "python" + short_version,
     }
 
+    if (
+        environment.version[:2] == (3, 14)
+        and sys.getfilesystemencoding() == "utf-8"
+    ):
+        aliases.add("\U0001d70bthon")
+
     activation_files = {
         "activate",
         "activate.csh",

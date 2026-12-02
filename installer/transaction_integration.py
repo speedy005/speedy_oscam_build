@@ -808,16 +808,14 @@ def prepare_bundled_transaction(
     lock = lock_path.read_bytes()
 
     if hashlib.sha256(lock).hexdigest() != (
-        "5bdbf5a46b9b48065fdd98079df58c709"
-        "02e84b0920f410b0786ed30b301d85e"
+        'b2180c009222e8345f598aea851a25a080d6f6f1ab43aba136a5d04da5450d14'
     ):
         raise ValueError("Bundled dependency lock changed.")
 
     inventory_raw = inventory_path.read_bytes()
 
     if hashlib.sha256(inventory_raw).hexdigest() != (
-        "72a492f16f78abc7b8c94296309c347079"
-        "aa6d8c2dbcbc3d2657f89b0c150532"
+        '3283769312389343cf0066866a6a1bcb223aaed70b8ab27b211bd23b84674952'
     ):
         raise ValueError("Bundled wheel inventory changed.")
 
@@ -825,7 +823,7 @@ def prepare_bundled_transaction(
 
     records = inventory["wheels"]
 
-    if len(records) != 14:
+    if len(records) != 15:
         raise ValueError("Incomplete bundled package set.")
 
     expected = {}

@@ -969,7 +969,7 @@ function renderSpeedyLibraryUpdateControls(
 
     const tupButton = document.createElement("button");
     tupButton.type = "button";
-    tupButton.textContent = "Toolchain Updater (TUP)";
+    tupButton.textContent = "Speedy TUP";
 
     const tupStatus = document.createElement("pre");
     tupStatus.setAttribute("role", "status");
@@ -981,7 +981,7 @@ function renderSpeedyLibraryUpdateControls(
         }
 
         tupButton.disabled = true;
-        tupStatus.textContent = "Checking TUP status...";
+        tupStatus.textContent = "Checking Speedy TUP status...";
 
         try {
             const data = await apiRequest(
@@ -995,11 +995,11 @@ function renderSpeedyLibraryUpdateControls(
                 data.read_only !== true ||
                 data.library_activation_available !== false
             ) {
-                throw new Error("Invalid TUP status response.");
+                throw new Error("Invalid Speedy TUP status response.");
             }
 
             const lines = [
-                "Speedy Toolchain Updater",
+                "Speedy TUP – Toolchain Updater",
                 "Independent of Simplebuild3",
                 "",
                 "Toolchain download: " +
@@ -1032,7 +1032,7 @@ function renderSpeedyLibraryUpdateControls(
                 "",
                 "Library activation: disabled",
                 "Library update production readiness: pending",
-                "Full S3 feature parity: not yet verified",
+                "Full Nitro feature parity: not yet verified",
                 "Status information only",
                 "No build or installation started."
             ];
@@ -1041,7 +1041,7 @@ function renderSpeedyLibraryUpdateControls(
 
         } catch (error) {
             tupStatus.textContent =
-                "TUP status unavailable: " + error.message;
+                "Speedy TUP status unavailable: " + error.message;
         } finally {
             tupButton.disabled = false;
         }
@@ -2445,6 +2445,388 @@ function initializeSourceSettings() {
     });
 }
 
+
+/* S3 preferences: configuration only, no execution actions. */
+
+const nitroSettingsState = {
+    schema: null,
+    saved: null,
+    generalInputs: new Map(),
+    featureInputs: new Map(),
+    busy: false,
+    dirty: false
+};
+
+function nitroSettingsElement(id) {
+    return document.getElementById(id);
+}
+
+function nitroSettingsMessage(message) {
+    nitroSettingsElement("nitro-settings-message").textContent = message;
+}
+
+function nitroSettingsBusy(busy) {
+    nitroSettingsState.busy = busy;
+
+    nitroSettingsElement("nitro-settings-fields").disabled =
+        busy || !nitroSettingsState.saved;
+
+    nitroSettingsElement("nitro-settings-reload").disabled = busy;
+}
+
+function nitroSettingsFillSelect(select, values, selected) {
+    select.replaceChildren();
+
+    for (const value of values) {
+        const option = document.createElement("option");
+
+        option.value = value;
+        option.textContent = value;
+
+        select.appendChild(option);
+    }
+
+    if (!values.includes(selected)) {
+        throw new Error("Saved option is not supported.");
+    }
+
+    select.value = selected;
+}
+
+function nitroSettingsSyncControls() {
+    nitroSettingsElement("nitro-upx-level").disabled =
+        !nitroSettingsElement("nitro-upx-enabled").checked;
+
+    const custom =
+        nitroSettingsElement("nitro-custom-features").checked;
+
+    for (const group of nitroSettingsState.featureInputs.values()) {
+        for (const input of group.values()) {
+            input.disabled = !custom;
+        }
+    }
+}
+
+function nitroSettingsRender(schema, preferences) {
+
+    const general = nitroSettingsElement("nitro-general-options");
+    const features = nitroSettingsElement("nitro-feature-options");
+
+    general.replaceChildren();
+    features.replaceChildren();
+
+    nitroSettingsState.generalInputs.clear();
+    nitroSettingsState.featureInputs.clear();
+
+    nitroSettingsFillSelect(
+        nitroSettingsElement("nitro-compiler"),
+        schema.compiler.options,
+        preferences.build.compiler_option
+    );
+
+    nitroSettingsFillSelect(
+        nitroSettingsElement("nitro-upx-level"),
+        schema.upx.levels,
+        preferences.build.upx_level
+    );
+
+    nitroSettingsElement("nitro-upx-enabled").checked =
+        preferences.build.upx_enabled;
+
+    nitroSettingsElement("nitro-max-cpus").value =
+        preferences.build.max_cpus;
+
+    for (const [key, value] of Object.entries(preferences.general)) {
+
+        const field = document.createElement("div");
+        field.className = "form-field";
+
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+
+        input.id = `nitro-general-${nitroSettingsState.generalInputs.size}`;
+
+        label.htmlFor = input.id;
+        label.textContent = key;
+
+        if (typeof value === "boolean") {
+            input.type = "checkbox";
+            input.checked = value;
+        } else if (typeof value === "number") {
+            input.type = "number";
+            input.step = "1";
+            input.required = true;
+            input.value = String(value);
+        } else if (typeof value === "string") {
+            input.type = "text";
+            input.value = value;
+        } else {
+            throw new Error("Unsupported general setting type.");
+        }
+
+        field.append(label, input);
+        general.appendChild(field);
+
+        nitroSettingsState.generalInputs.set(key, {
+            input,
+            type: typeof value
+        });
+    }
+
+    const custom = preferences.features !== null;
+
+    nitroSettingsElement("nitro-custom-features").checked = custom;
+
+    for (const [group, names] of Object.entries(schema.feature_groups)) {
+
+        const section = document.createElement("details");
+        const summary = document.createElement("summary");
+
+        summary.textContent = `${group} (${names.length})`;
+
+        section.appendChild(summary);
+
+        const groupInputs = new Map();
+
+        for (const name of names) {
+
+            const field = document.createElement("div");
+            field.className = "form-field";
+
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+
+            input.type = "checkbox";
+
+            input.checked = custom &&
+                (preferences.features[group] || []).includes(name);
+
+            label.append(
+                input,
+                document.createTextNode(` ${name}`)
+            );
+
+            field.appendChild(label);
+            section.appendChild(field);
+
+            groupInputs.set(name, input);
+        }
+
+        nitroSettingsState.featureInputs.set(group, groupInputs);
+
+        features.appendChild(section);
+    }
+
+    nitroSettingsSyncControls();
+}
+
+function nitroSettingsPayload() {
+
+    if (!nitroSettingsState.saved || !nitroSettingsState.schema) {
+        throw new Error("Settings have not been loaded.");
+    }
+
+    const cpus = Number(
+        nitroSettingsElement("nitro-max-cpus").value
+    );
+
+    if (!Number.isSafeInteger(cpus) || cpus < 1) {
+        throw new Error("Invalid maximum CPU count.");
+    }
+
+    const general = Object.create(null);
+
+    for (const [key, record] of nitroSettingsState.generalInputs) {
+
+        if (record.type === "boolean") {
+            general[key] = record.input.checked;
+
+        } else if (record.type === "number") {
+
+            const value = Number(record.input.value);
+
+            if (
+                record.input.value.trim() === "" ||
+                !Number.isSafeInteger(value)
+            ) {
+                throw new Error(`Invalid setting: ${key}`);
+            }
+
+            general[key] = value;
+
+        } else {
+            general[key] = record.input.value;
+        }
+    }
+
+    let features = null;
+
+    if (nitroSettingsElement("nitro-custom-features").checked) {
+
+        features = Object.create(null);
+
+        for (const [group, inputs] of nitroSettingsState.featureInputs) {
+
+            features[group] = [];
+
+            for (const [name, input] of inputs) {
+
+                if (input.checked) {
+                    features[group].push(name);
+                }
+            }
+        }
+    }
+
+    return {
+        schema_version: 1,
+
+        build: {
+            upx_enabled:
+                nitroSettingsElement("nitro-upx-enabled").checked,
+
+            upx_level:
+                nitroSettingsElement("nitro-upx-level").value,
+
+            compiler_option:
+                nitroSettingsElement("nitro-compiler").value,
+
+            max_cpus: cpus
+        },
+
+        general,
+        features
+    };
+}
+
+async function loadS3Settings(force = false) {
+
+    if (!nitroSettingsElement("nitro-settings-form")) return;
+    if (nitroSettingsState.busy) return;
+
+    if (nitroSettingsState.dirty && !force) return;
+
+    if (
+        force &&
+        nitroSettingsState.dirty &&
+        !window.confirm("Discard unsaved Nitro settings?")
+    ) {
+        return;
+    }
+
+    nitroSettingsBusy(true);
+    nitroSettingsMessage("Loading Nitro settings...");
+
+    try {
+
+        const [schema, preferences] = await Promise.all([
+            apiRequest("/settings/nitro/schema"),
+            apiRequest("/settings/nitro")
+        ]);
+
+        if (preferences.schema_version !== 1) {
+            throw new Error("Unsupported preferences schema.");
+        }
+
+        nitroSettingsRender(schema, preferences);
+
+        nitroSettingsState.schema = schema;
+        nitroSettingsState.saved = preferences;
+        nitroSettingsState.dirty = false;
+
+        nitroSettingsMessage("Saved Nitro settings loaded.");
+
+    } catch (error) {
+
+        nitroSettingsState.schema = null;
+        nitroSettingsState.saved = null;
+
+        nitroSettingsMessage(
+            `Could not load Nitro settings: ${error.message}`
+        );
+
+    } finally {
+        nitroSettingsBusy(false);
+    }
+}
+
+function initializeS3Settings() {
+
+    const form = nitroSettingsElement("nitro-settings-form");
+
+    if (!form || form.dataset.initialized === "true") return;
+
+    form.dataset.initialized = "true";
+
+    form.addEventListener("input", () => {
+        nitroSettingsState.dirty = true;
+    });
+
+    form.addEventListener("change", () => {
+        nitroSettingsState.dirty = true;
+        nitroSettingsSyncControls();
+    });
+
+    nitroSettingsElement("nitro-settings-reload").addEventListener(
+        "click",
+        () => loadS3Settings(true)
+    );
+
+    form.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        if (nitroSettingsState.busy || !nitroSettingsState.saved) {
+            return;
+        }
+
+        try {
+
+            const payload = nitroSettingsPayload();
+
+            if (
+                nitroSettingsState.saved.features === null &&
+                payload.features !== null
+            ) {
+                if (!window.confirm(
+                    "Use custom OSCam feature selection? " +
+                    "Unchecked features will be excluded " +
+                    "when future build integration is enabled."
+                )) {
+                    return;
+                }
+            }
+
+            nitroSettingsBusy(true);
+            nitroSettingsMessage("Saving Nitro settings...");
+
+            const saved = await apiRequest("/settings/nitro", {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            });
+
+            nitroSettingsRender(nitroSettingsState.schema, saved);
+
+            nitroSettingsState.saved = saved;
+            nitroSettingsState.dirty = false;
+
+            nitroSettingsMessage(
+                "Nitro settings saved. No build was started."
+            );
+
+        } catch (error) {
+
+            nitroSettingsMessage(
+                `Could not save Nitro settings: ${error.message}`
+            );
+
+        } finally {
+            nitroSettingsBusy(false);
+        }
+    });
+}
+
+
 function navigate(page) {
     state.currentPage = page;
 
@@ -2492,7 +2874,10 @@ function navigate(page) {
         loadToolchains();
         loadBuildTemplates();
     }
-    if (page === "settings") loadSourceSettings();
+    if (page === "settings") {
+        loadSourceSettings();
+        loadS3Settings();
+    }
     if (page === "builds") window.buildCenter.refresh();
     if (page === "configuration") window.configurationStudio.refresh();
     if (page === "patches" || page === "profiles") {
@@ -2521,6 +2906,7 @@ function initializeNavigation() {
     });
     initializeSources();
     initializeSourceSettings();
+    initializeS3Settings();
 
     document.querySelectorAll('[data-action="toolchains"]').forEach((element) => {
         element.addEventListener("click", () => navigate("toolchains"));
@@ -2563,13 +2949,47 @@ function initializeNavigation() {
     }
 }
 
+
+async function resolveS3StartupPage() {
+    const initialHash = window.location.hash;
+
+    if (initialHash) {
+        return initialHash.replace("#", "") || "dashboard";
+    }
+
+    try {
+        const preferences = await apiRequest("/settings/nitro");
+
+        // A navigation performed during loading takes precedence.
+        if (window.location.hash !== initialHash) {
+            return null;
+        }
+
+        if (state.currentPage !== "dashboard") {
+            return null;
+        }
+
+        if (preferences?.general?.DIRECTMENU === 1) {
+            return "builds";
+        }
+    } catch (error) {
+        console.warn(
+            "Could not load S3 startup preference:",
+            error
+        );
+    }
+
+    return null;
+}
+
 async function initializeApp() {
     initializeNavigation();
 
     await initializeLanguage();
     await refreshDashboard();
 
-    const page = window.location.hash.replace("#", "");
+    const page = await resolveS3StartupPage();
+
     if (page && page !== "dashboard") {
         navigate(page);
     }

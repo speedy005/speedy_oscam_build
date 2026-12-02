@@ -13,6 +13,7 @@ from app.services.build_engine.config_options import (
 )
 from app.core.config import TOOLCHAIN_DIR
 from app.services.toolchain_catalog import list_toolchains
+from app.services.nitro_settings import NitroBuildSettings
 
 
 _PREFIX_PATTERN = re.compile(r"^[A-Za-z0-9_.+-]+-$")
@@ -24,6 +25,8 @@ def create_build_recipe(
     *,
     binary_name: str | None = None,
     configuration: str | None = None,
+    nitro_settings: NitroBuildSettings | None = None,
+    verbose: bool | None = None,
 ) -> list[str]:
     """Return a deterministic OSCam make command for a catalog toolchain."""
     if (
@@ -141,11 +144,109 @@ def create_build_recipe(
                     "OpenSSL ist nicht ausfuehrbar."
                 )
 
+    if nitro_settings is not None:
+        command = apply_nitro_build_settings(
+            command,
+            nitro_settings,
+        )
+
+    if verbose is not None:
+        command = apply_verbose_setting(command, verbose)
+
     # Use already prepared local submodule contents.
     # Do not invoke the automatic submodules target.
     command.append("--old-file=submodules")
 
     return command
+
+
+def apply_verbose_setting(
+    command: list[str],
+    enabled: bool,
+) -> list[str]:
+    """Apply the original S3 verbose make option."""
+    if type(enabled) is not bool:
+        raise ValueError("Invalid verbose setting")
+
+    if (
+        type(command) is not list
+        or not command
+        or command[0] != "make"
+        or any(type(arg) is not str for arg in command)
+    ):
+        raise ValueError("Invalid build recipe")
+
+    result = [
+        argument for argument in command
+        if argument.partition("=")[0] != "V"
+    ]
+
+    if enabled:
+        result.append("V=1")
+
+    return result
+
+
+def apply_nitro_build_settings(
+    command: list[str],
+    settings: NitroBuildSettings,
+    *,
+    available_cpus: int | None = None,
+) -> list[str]:
+    """Apply validated S3 options without executing any command."""
+
+    if type(settings) is not NitroBuildSettings:
+        raise ValueError("Invalid Nitro build settings")
+
+    if (
+        type(command) is not list
+        or not command
+        or command[0] != "make"
+        or any(type(arg) is not str for arg in command)
+    ):
+        raise ValueError("Invalid build recipe")
+
+    if available_cpus is None:
+        available_cpus = os.process_cpu_count() or 1
+
+    jobs = settings.effective_cpus(available_cpus)
+
+    controlled = {
+        "CC_OPTS",
+        "USE_COMPRESS",
+        "COMP_LEVEL",
+    }
+
+    result = ["make", f"-j{jobs}"]
+
+    for argument in command[1:]:
+        key = argument.partition("=")[0]
+
+        if key in controlled:
+            continue
+
+        if (
+            argument.startswith("-j")
+            or argument.startswith("--jobs")
+        ):
+            raise ValueError("Conflicting parallel build option")
+
+        result.append(argument)
+
+    result.append(
+        f"CC_OPTS={settings.compiler_option}"
+    )
+
+    if settings.upx_enabled:
+        result.extend([
+            "USE_COMPRESS=1",
+            f"COMP_LEVEL={settings.upx_level}",
+        ])
+    else:
+        # GNU make ifdef treats a nonempty zero as enabled.
+        result.append("USE_COMPRESS=")
+
+    return result
 
 
 def require_local_wiki(workspace_fd: int, configuration: str) -> None:

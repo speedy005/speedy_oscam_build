@@ -8,8 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 def normalize_source_origin(value: str | None) -> str | None:
     return {
-        "s3_default": "catalog_default",
-        "s3_custom": "catalog_custom",
+        "nitro_default": "catalog_default",
+        "nitro_custom": "catalog_custom",
     }.get(value, value)
 
 

@@ -3,6 +3,8 @@
 import importlib
 import json
 import sys
+import signal
+from contextlib import contextmanager
 
 from app.core import config
 from app.core.build_runtime import managed_build_runtime
@@ -11,6 +13,28 @@ from app.core.instance_lock import (
     InstanceBusyError,
     InstanceLockError,
 )
+
+
+
+@contextmanager
+def _defer_server_exit_signals():
+    """Allow protected runtime cleanup after Uvicorn signal replay."""
+
+    previous = {}
+    received = []
+
+    def defer(signum, frame):
+        received.append(signum)
+
+    try:
+        for signum in (signal.SIGINT, signal.SIGTERM):
+            previous[signum] = signal.signal(signum, defer)
+
+        yield
+
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
 
 
 def run_server():
@@ -26,24 +50,25 @@ def run_server():
             application.build_routes.unbind_runtime(runtime)
             bound = False
 
-    with managed_build_runtime(
-        config,
-        on_stopped=release_binding,
-    ) as runtime:
-        uvicorn = importlib.import_module("uvicorn")
-        application = importlib.import_module("app.main")
+    with _defer_server_exit_signals():
+        with managed_build_runtime(
+            config,
+            on_stopped=release_binding,
+        ) as runtime:
+            uvicorn = importlib.import_module("uvicorn")
+            application = importlib.import_module("app.main")
 
-        application.build_routes.bind_runtime(runtime)
-        bound = True
+            application.build_routes.bind_runtime(runtime)
+            bound = True
 
-        uvicorn.run(
-            application.app,
-            host="127.0.0.1",
-            port=8765,
-            workers=1,
-            reload=False,
-            lifespan="on",
-        )
+            uvicorn.run(
+                application.app,
+                host="127.0.0.1",
+                port=8765,
+                workers=1,
+                reload=False,
+                lifespan="on",
+            )
 
 
 

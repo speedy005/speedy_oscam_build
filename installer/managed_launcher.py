@@ -109,6 +109,56 @@ def inspect_managed_launcher(
     )
 
 
+
+def _require_runtime_restart_clear(root):
+    """Inspect persistent runtime evidence under the existing lock."""
+
+    import os
+
+    from app.core.runtime_state import (
+        ACTIVE,
+        CLEAN,
+        _open_root,
+        _read_state,
+    )
+    from app.core.runtime_recovery import (
+        require_process_evidence_clear,
+    )
+    from app.core.restore_guard import require_restore_clear
+    from app.core.update_guard import require_update_clear
+
+    directory = _open_root(root)
+
+    try:
+        require_restore_clear(directory)
+        require_update_clear(directory)
+
+        state = _read_state(directory)
+
+        if state == ACTIVE:
+            raise ManagedLauncherError(
+                "Previous runtime did not shut down cleanly."
+            )
+
+        if state is not None and state != CLEAN:
+            raise ManagedLauncherError(
+                "Invalid persistent runtime state."
+            )
+
+        require_process_evidence_clear(root)
+
+        if _read_state(directory) != state:
+            raise ManagedLauncherError(
+                "Persistent runtime state changed."
+            )
+
+        require_restore_clear(directory)
+        require_update_clear(directory)
+
+    finally:
+        os.close(directory)
+
+
 def require_managed_startup(
     patch_manager_root,
     *,
@@ -176,6 +226,7 @@ def require_managed_startup(
                 )
 
             require_verified_local_startup(layout)
+            _require_runtime_restart_clear(layout.runtime_root)
 
             return layout
 

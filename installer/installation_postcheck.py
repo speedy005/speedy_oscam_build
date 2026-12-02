@@ -590,6 +590,16 @@ def verify_environment_path_inventory(preflight):
         "lib64": root / "lib",
     }
 
+    import sys
+
+    if (
+        environment.version[:2] == (3, 14)
+        and sys.getfilesystemencoding() == "utf-8"
+    ):
+        optional_links["bin/\U0001d70bthon"] = (
+            environment.base_python
+        )
+
     optional.update({
         "bin/activate",
         "bin/activate.csh",

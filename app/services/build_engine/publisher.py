@@ -1,6 +1,7 @@
 """Publish completed OSCam binaries without overwriting existing files."""
 
 import errno
+import hashlib
 import os
 import re
 import stat
@@ -8,6 +9,10 @@ import tempfile
 from pathlib import Path
 
 from app.core.config import ARTIFACT_DIR
+from .upx_identity import (
+    ArtifactIdentity,
+    require_artifact_identity,
+)
 
 
 _FILENAME = re.compile(r"(?:oscam|list_smargo)-[A-Za-z0-9_.+@-]{1,200}\Z")
@@ -18,10 +23,19 @@ def publish_binary(
     filename: str,
     *,
     destination_dir: Path | None = None,
+    expected_identity: ArtifactIdentity | None = None,
 ) -> Path:
     """Copy one regular binary and publish it exclusively."""
     if not isinstance(filename, str) or not _FILENAME.fullmatch(filename):
         raise ValueError("Ungültiger OSCam-Dateiname.")
+
+    if expected_identity is not None:
+        if type(expected_identity) is not ArtifactIdentity:
+            raise ValueError("Invalid verified artifact identity")
+        if expected_identity.name != filename:
+            raise ValueError("Verified artifact filename mismatch")
+        if type(source) is not int:
+            raise ValueError("Verified publication requires a pinned descriptor")
 
     destination = Path(destination_dir) if destination_dir is not None else ARTIFACT_DIR
     destination.mkdir(parents=True, exist_ok=True)
@@ -38,6 +52,14 @@ def publish_binary(
     temporary = None
 
     try:
+        if expected_identity is not None:
+            require_artifact_identity(
+                source_fd,
+                expected_identity,
+                name=filename,
+                location=expected_identity.location,
+            )
+
         source_info = os.fstat(source_fd)
         if not stat.S_ISREG(source_info.st_mode):
             raise ValueError("Die Build-Ausgabe ist keine reguläre Datei.")
@@ -50,15 +72,91 @@ def publish_binary(
             delete=False,
         ) as stream:
             temporary = Path(stream.name)
-            while True:
-                chunk = os.read(source_fd, 1024 * 1024)
-                if not chunk:
-                    break
-                stream.write(chunk)
+            if expected_identity is None:
+                while True:
+                    chunk = os.read(source_fd, 1024 * 1024)
+                    if not chunk:
+                        break
+                    stream.write(chunk)
+            else:
+                digest = hashlib.sha256()
+                offset = 0
+
+                while offset < expected_identity.size:
+                    chunk = os.pread(
+                        source_fd,
+                        min(
+                            1024 * 1024,
+                            expected_identity.size - offset,
+                        ),
+                        offset,
+                    )
+
+                    if not chunk:
+                        raise ValueError(
+                            "Verified artifact truncated during copy"
+                        )
+
+                    if stream.write(chunk) != len(chunk):
+                        raise OSError("Incomplete artifact copy")
+
+                    digest.update(chunk)
+                    offset += len(chunk)
+
+                if os.pread(source_fd, 1, offset):
+                    raise ValueError(
+                        "Verified artifact grew during copy"
+                    )
+
+                if digest.hexdigest() != expected_identity.sha256:
+                    raise ValueError(
+                        "Verified artifact copy checksum mismatch"
+                    )
+
+                require_artifact_identity(
+                    source_fd,
+                    expected_identity,
+                    name=filename,
+                    location=expected_identity.location,
+                )
 
             stream.flush()
             os.fsync(stream.fileno())
             os.fchmod(stream.fileno(), 0o600 | (source_info.st_mode & 0o111))
+
+            if expected_identity is not None:
+                staged = os.fstat(stream.fileno())
+
+                if staged.st_size != expected_identity.size:
+                    raise ValueError("Staged artifact size mismatch")
+
+                staged_digest = hashlib.sha256()
+                offset = 0
+
+                while offset < staged.st_size:
+                    chunk = os.pread(
+                        stream.fileno(),
+                        min(1024 * 1024, staged.st_size - offset),
+                        offset,
+                    )
+
+                    if not chunk:
+                        raise ValueError("Incomplete staged artifact")
+
+                    staged_digest.update(chunk)
+                    offset += len(chunk)
+
+                if staged_digest.hexdigest() != expected_identity.sha256:
+                    raise ValueError("Staged artifact checksum mismatch")
+
+                require_artifact_identity(
+                    source_fd,
+                    expected_identity,
+                    name=filename,
+                    location=expected_identity.location,
+                )
+
+                os.fsync(stream.fileno())
 
         final = destination / filename
         try:

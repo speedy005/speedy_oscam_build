@@ -174,6 +174,9 @@ window.patchCenter = (() => {
         el("name").value = profile.name;
         el("description").value = profile.description || "";
         el("webif").checked = profile.webif === true;
+        el("webif-mode").value = profile.webif === true
+            ? "enabled"
+            : "disabled";
 
         render();
         message("Profile loaded. Validate before use.");
@@ -415,6 +418,22 @@ window.patchCenter = (() => {
         renderBackups();
     }
 
+
+    function workspaceWebifSetting() {
+        switch (el("webif-mode").value) {
+            case "auto":
+                return null;
+            case "enabled":
+                return true;
+            case "disabled":
+                return false;
+            default:
+                throw new Error(
+                    "Invalid workspace WebIf setting."
+                );
+        }
+    }
+
     function workspaceOperation(operation, publish = false) {
         if (busy) return;
 
@@ -438,12 +457,19 @@ window.patchCenter = (() => {
             return;
         }
 
-        const data = operation === "restore"
-            ? { publish }
-            : {
-                patches: selection(),
-                webif: el("webif").checked
-            };
+        let data;
+
+        try {
+            data = operation === "restore"
+                ? { publish }
+                : {
+                    patches: selection(),
+                    webif: workspaceWebifSetting()
+                };
+        } catch (error) {
+            message(error.message);
+            return;
+        }
 
         if (operation === "repatch") data.publish = publish;
 
@@ -512,7 +538,7 @@ window.patchCenter = (() => {
             : "Save new profile";
 
         document.querySelectorAll(
-            "#patches-view input, #patches-view textarea"
+            "#patches-view input, #patches-view textarea, #pc-webif-mode"
         ).forEach(element => {
             element.disabled = busy;
         });
@@ -533,6 +559,7 @@ window.patchCenter = (() => {
         el("name").value = "";
         el("description").value = "";
         el("webif").checked = false;
+        el("webif-mode").value = "auto";
         render();
     }
 
@@ -629,6 +656,12 @@ window.patchCenter = (() => {
         el("refresh").addEventListener("click", refresh);
         el("search").addEventListener("input", renderLibrary);
         el("new").addEventListener("click", reset);
+
+        el("webif").addEventListener("change", () => {
+            el("webif-mode").value = el("webif").checked
+                ? "enabled"
+                : "disabled";
+        });
 
         el("import").addEventListener("click", () => run(async () => {
             const file = el("file").files[0];

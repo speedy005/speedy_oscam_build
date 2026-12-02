@@ -11,6 +11,10 @@ from app.services.build_engine.publisher import (
     archive_published_binary,
 )
 from app.services.build_engine.workspace_manager import BuildWorkspaceManager
+from .upx_identity import (
+    ArtifactIdentity,
+    require_artifact_identity,
+)
 
 
 _BINARY_NAME = re.compile(r"oscam-[A-Za-z0-9_.+@-]{1,200}\Z")
@@ -25,6 +29,7 @@ def publish_successful_build(
     keep_debug: bool = False,
     keep_list_smargo: bool = False,
     archive_binary: bool = True,
+    expected_identity: ArtifactIdentity | None = None,
 ) -> Path:
     """Publish one verified workspace binary after a successful build."""
     if not isinstance(binary_name, str) or not _BINARY_NAME.fullmatch(binary_name):
@@ -38,6 +43,12 @@ def publish_successful_build(
 
     if type(keep_list_smargo) is not bool:
         raise ValueError("Ungültige List-Smargo-Einstellung.")
+
+    if expected_identity is not None:
+        if type(expected_identity) is not ArtifactIdentity:
+            raise ValueError("Invalid verified artifact identity")
+        if expected_identity.name != binary_name:
+            raise ValueError("Verified artifact filename mismatch")
 
     session = monitor.get_session(build_id)
     if session["status"] != "success":
@@ -91,10 +102,31 @@ def publish_successful_build(
                             "Build-Ausgabe ist keine reguläre Datei."
                         )
 
+                    identity_options = {}
+
+                    if expected_identity is not None:
+                        location = (
+                            "Distribution"
+                            if directory_fd == distribution_fd
+                            else "."
+                        )
+
+                        require_artifact_identity(
+                            binary_fd,
+                            expected_identity,
+                            name=binary_name,
+                            location=location,
+                        )
+
+                        identity_options["expected_identity"] = (
+                            expected_identity
+                        )
+
                     published = publish_binary(
                         binary_fd,
                         binary_name,
                         destination_dir=destination_dir,
+                        **identity_options,
                     )
 
                     if archive_binary:

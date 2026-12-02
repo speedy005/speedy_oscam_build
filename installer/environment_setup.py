@@ -6,6 +6,10 @@ import os
 import sys
 
 from app.core.installation_layout import InstallationLayout
+from installer.python_environment import (
+    _speedy_venv_scm_options,
+    resolve_base_python,
+)
 
 
 @dataclass(frozen=True)
@@ -97,7 +101,7 @@ def plan_environment_setup(
     )
 
     bootstrap = (
-        Path(sys.executable).resolve(strict=True)
+        resolve_base_python()
         if bootstrap_python is None
         else bootstrap_python
     )
@@ -119,6 +123,7 @@ def plan_environment_setup(
                 "-m",
                 "venv",
                 "--without-pip",
+                *_speedy_venv_scm_options(bootstrap),
                 str(environment),
             ),
         ),

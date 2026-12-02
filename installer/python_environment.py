@@ -204,6 +204,7 @@ def plan_python_environment(program_root):
             "-m",
             "venv",
             "--without-pip",
+            *_speedy_venv_scm_options(base),
             str(environment),
         ),
         execution_environment=tuple(
@@ -212,4 +213,24 @@ def plan_python_environment(program_root):
             )
         ),
         creation_required=True,
+    )
+
+
+def _speedy_venv_scm_options(interpreter):
+    """Select SCM options without executing another interpreter."""
+    import sys
+    from pathlib import Path
+
+    executable = Path(interpreter).resolve(strict=True)
+    native = resolve_base_python()
+
+    if executable != native:
+        raise ValueError(
+            "Cannot determine alternate bootstrap Python version."
+        )
+
+    return (
+        ("--without-scm-ignore-files",)
+        if sys.version_info[:2] >= (3, 13)
+        else ()
     )

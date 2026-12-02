@@ -1116,7 +1116,7 @@ def toolchain_build_preview(
         "build_started": False,
         "checkout_started": False,
         "execution_authorized": False,
-        "s3_required": False,
+        "nitro_required": False,
         "github_release_required": False,
     }
 
@@ -1138,10 +1138,10 @@ def toolchain_library_updater_status(toolchain_id: str):
         "batch_update_retained": True,
         "backup_restore_retained": True,
         "library_update_production_ready": False,
-        "full_s3_feature_parity_verified": False,
+        "full_nitro_feature_parity_verified": False,
         "capability_status_only": True,
         "independent": True,
-        "s3_runtime_required": False,
+        "nitro_runtime_required": False,
         "github_release_required": False,
         "library_inventory_available": True,
         "library_version_check_available": True,

@@ -57,8 +57,13 @@ def checkout_git(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 300,
+    command_runner=None,
+    clone_depth: int = 0,
 ) -> Path:
     """Clone into a private staging directory before publishing the checkout."""
+
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError('Invalid checkout command runner.')
     import os
     import shutil
     import subprocess
@@ -89,7 +94,19 @@ def checkout_git(
             f"Checkout destination already exists: {destination}"
         )
 
-    revision = validate_git_revision(source.revision)
+    revision = validate_git_revision(source.revision) if command_runner is None else validate_git_revision(source.revision, command_runner=command_runner)
+
+    from .nitro_clone_depth import clone_depth_arguments
+
+    try:
+        depth_options = clone_depth_arguments(
+            clone_depth,
+            revision_kind=(
+                "default" if revision is None else "commit"
+            ),
+        )
+    except ValueError as exc:
+        raise SourceCheckoutError(str(exc)) from exc
 
     if not shutil.which("git"):
         raise SourceCheckoutError("Git is not installed.")
@@ -104,7 +121,7 @@ def checkout_git(
     try:
         def run_git(command: list[str]) -> None:
             try:
-                result = subprocess.run(
+                result = _run_checkout_command(command_runner, 
                     command,
                     stdin=subprocess.DEVNULL,
                     capture_output=True,
@@ -126,18 +143,26 @@ def checkout_git(
             "git",
             "-c", "protocol.file.allow=never",
             "clone",
+            *depth_options,
             "--",
             repository_url,
             str(staging),
         ])
 
         if revision is not None:
-            kind, ref = resolve_git_revision(staging, revision)
+            kind, ref = (
+                resolve_git_revision(staging, revision)
+                if command_runner is None else
+                resolve_git_revision(
+                    staging, revision,
+                    command_runner=command_runner,
+                )
+            )
 
             if kind == "branch":
                 branch_name = revision
                 local_branch = f"refs/heads/{branch_name}"
-                local_exists = subprocess.run(
+                local_exists = _run_checkout_command(command_runner, 
                     [
                         "git", "-C", str(staging),
                         "show-ref", "--verify", "--quiet", local_branch,
@@ -172,6 +197,114 @@ def checkout_git(
                     f"Unsupported Git revision type: {kind}"
                 )
 
+        # Resolve explicit revisions using the existing full-history
+        # policy before creating a depth-limited branch or tag checkout.
+        if (
+            clone_depth > 0
+            and revision is not None
+            and kind in ("branch", "tag")
+        ):
+            def read_head(directory: Path) -> str:
+                try:
+                    result = _run_checkout_command(command_runner, 
+                        [
+                            "git", "-C", str(directory),
+                            "rev-parse", "--verify", "HEAD",
+                        ],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=timeout_seconds,
+                        check=False,
+                    )
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    raise SourceCheckoutError(
+                        "Git revision verification failed."
+                    ) from exc
+
+                value = result.stdout.strip()
+
+                if (
+                    result.returncode != 0
+                    or len(value) not in (40, 64)
+                    or any(c not in "0123456789abcdef" for c in value)
+                ):
+                    raise SourceCheckoutError(
+                        "Invalid Git HEAD during depth verification."
+                    )
+
+                return value
+
+            expected_head = read_head(staging)
+
+            shallow_staging = Path(tempfile.mkdtemp(
+                prefix=f".{source.id}-depth-",
+                dir=destination.parent,
+            ))
+
+            try:
+                run_git([
+                    "git",
+                    "-c", "protocol.file.allow=never",
+                    "clone",
+                    *clone_depth_arguments(
+                        clone_depth,
+                        revision_kind=kind,
+                    ),
+                    "--branch", revision,
+                    "--",
+                    repository_url,
+                    str(shallow_staging),
+                ])
+
+                if read_head(shallow_staging) != expected_head:
+                    raise SourceCheckoutError(
+                        "Git revision changed during depth-limited checkout."
+                    )
+
+                if kind == "tag":
+                    run_git([
+                        "git", "-C", str(shallow_staging),
+                        "switch", "--detach", expected_head,
+                    ])
+
+                elif kind == "branch":
+                    run_git([
+                        "git", "-C", str(shallow_staging),
+                        "symbolic-ref", "--quiet", "HEAD",
+                    ])
+
+                    branch_result = _run_checkout_command(command_runner, 
+                        [
+                            "git", "-C", str(shallow_staging),
+                            "symbolic-ref", "--quiet", "HEAD",
+                        ],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=timeout_seconds,
+                        check=False,
+                    )
+
+                    if (
+                        branch_result.returncode != 0
+                        or branch_result.stdout.strip()
+                        != f"refs/heads/{revision}"
+                    ):
+                        raise SourceCheckoutError(
+                            "Depth-limited checkout selected a wrong branch."
+                        )
+
+                shutil.rmtree(staging)
+                staging = shallow_staging
+
+            finally:
+                if (
+                    shallow_staging != staging
+                    and shallow_staging.exists()
+                ):
+                    shutil.rmtree(shallow_staging)
+
         # Do not replace an existing checkout.
         if destination.exists() or destination.is_symlink():
             raise SourceCheckoutError(
@@ -187,8 +320,11 @@ def checkout_git(
         if staging.exists():
             shutil.rmtree(staging)
 
-def validate_git_revision(revision: str | None) -> str | None:
+def validate_git_revision(revision: str | None, *, command_runner=None) -> str | None:
     """Validate a requested Git branch, tag, or commit before checkout."""
+
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError('Invalid checkout command runner.')
     import subprocess
 
     if revision is None:
@@ -213,7 +349,7 @@ def validate_git_revision(revision: str | None) -> str | None:
         return revision.lower()
 
     try:
-        result = subprocess.run(
+        result = _run_checkout_command(command_runner, 
             ["git", "check-ref-format", "--branch", revision],
             stdin=subprocess.DEVNULL,
             capture_output=True,
@@ -232,11 +368,20 @@ def validate_git_revision(revision: str | None) -> str | None:
     return revision
 
 
-def resolve_git_revision(checkout_path: Path, revision: str) -> tuple[str, str]:
+def resolve_git_revision(checkout_path: Path, revision: str, *, command_runner=None) -> tuple[str, str]:
     """Resolve a revision unambiguously to a Git branch or tag."""
+
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError('Invalid checkout command runner.')
     import subprocess
 
-    revision = validate_git_revision(revision)
+    revision = (
+        validate_git_revision(revision)
+        if command_runner is None else
+        validate_git_revision(
+            revision, command_runner=command_runner
+        )
+    )
     path = Path(checkout_path).resolve()
 
     if not path.is_dir():
@@ -245,7 +390,7 @@ def resolve_git_revision(checkout_path: Path, revision: str) -> tuple[str, str]:
     import re
     if re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", revision):
         try:
-            result = subprocess.run(
+            result = _run_checkout_command(command_runner, 
                 [
                     "git", "-C", str(path),
                     "cat-file", "-t", revision,
@@ -270,7 +415,7 @@ def resolve_git_revision(checkout_path: Path, revision: str) -> tuple[str, str]:
 
     def exists(ref: str) -> bool:
         try:
-            result = subprocess.run(
+            result = _run_checkout_command(command_runner, 
                 ["git", "show-ref", "--verify", "--quiet", ref],
                 cwd=path,
                 stdin=subprocess.DEVNULL,
@@ -429,8 +574,12 @@ def checkout_svn(
     *,
     source_dir: Path | None = None,
     timeout_seconds: int = 300,
+    command_runner=None,
 ) -> Path:
     """Create a managed SVN checkout without replacing existing sources."""
+
+    if command_runner is not None and not callable(command_runner):
+        raise SourceCheckoutError('Invalid checkout command runner.')
     import shutil
     import subprocess
     import tempfile
@@ -498,7 +647,7 @@ def checkout_svn(
         ])
 
         try:
-            result = subprocess.run(
+            result = _run_checkout_command(command_runner, 
                 command,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
@@ -522,3 +671,18 @@ def checkout_svn(
     finally:
         if staging.exists():
             shutil.rmtree(staging)
+
+
+def _run_checkout_command(command_runner, command, **kwargs):
+    """Preserve the subprocess contract for checkout commands."""
+    import subprocess
+
+    if command_runner is None:
+        return subprocess.run(command, **kwargs)
+
+    if not callable(command_runner):
+        raise SourceCheckoutError(
+            "Invalid checkout command runner."
+        )
+
+    return command_runner(command, **kwargs)

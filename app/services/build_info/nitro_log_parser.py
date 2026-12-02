@@ -1,4 +1,4 @@
-"""Read existing S3 build logs without executing commands."""
+"""Read existing Nitro build logs without executing commands."""
 
 from dataclasses import dataclass, field
 import re
@@ -42,7 +42,7 @@ PHASE_PATTERN = re.compile(
 
 
 @dataclass(frozen=True)
-class S3BuildReport:
+class NitroBuildReport:
     version: str = ""
     commit: str = ""
     target: str = ""
@@ -133,7 +133,7 @@ class S3BuildReport:
         return match.group(1) if match else ""
 
 
-def parse_s3_build_log(text):
+def parse_nitro_build_log(text):
     if not isinstance(text, str):
         raise BuildInfoError("Invalid S3 log")
 
@@ -171,7 +171,7 @@ def parse_s3_build_log(text):
 
             if version:
                 raise BuildInfoError(
-                    "Multiple S3 build headers"
+                    "Multiple Nitro build headers"
                 )
 
             version, commit, target = identity
@@ -198,7 +198,7 @@ def parse_s3_build_log(text):
                 and configuration[key] != value
             ):
                 raise BuildInfoError(
-                    f"Conflicting S3 configuration: {key}"
+                    f"Conflicting Nitro configuration: {key}"
                 )
 
             configuration[key] = value
@@ -244,7 +244,7 @@ def parse_s3_build_log(text):
         if line:
             previous_line = line
 
-    return S3BuildReport(
+    return NitroBuildReport(
         version=version,
         commit=commit,
         target=target,

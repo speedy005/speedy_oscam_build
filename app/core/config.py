@@ -41,7 +41,7 @@ LIBRARY_DIR = DATA_DIR / "libraries"
 BACKUP_DIR = DATA_DIR / "backups"
 
 API_TITLE = "Speedy OSCam Build API"
-API_VERSION = "0.1.1"
+API_VERSION = "0.1.0"
 
 RUNTIME_DIRS = (
     DATA_DIR,

@@ -1,0 +1,51 @@
+Updating git submodule 'wiki' (tracking)...
++-------------------------------------------------------------------------------
+| OSCam Ver.: 2.26.11-11991-802 sha: efe064ec target: armv7a-vuplus4k-linux-gnueabihf-ssl-libusb-pcsc-libdvbcsa
+| Build Date: 19.11.2026 20:13:05
+| Tools:
+|  CROSS    = /toolchains/vuplus4k_armv7a_ok/bin/armv7a-vuplus4k-linux-gnueabihf-
+|  CC       = /toolchains/vuplus4k_armv7a_ok/bin/armv7a-vuplus4k-linux-gnueabihf-gcc
+|  STRIP    = /toolchains/vuplus4k_armv7a_ok/bin/armv7a-vuplus4k-linux-gnueabihf-strip
+|  SSL      = /usr/bin/openssl
+| Settings:
+|  CONF_DIR = /etc/tuxbox/config/oscam-emu-icam
+|  CC_OPTS  = -O2 -ggdb -pipe -ffunction-sections -fdata-sections -fomit-frame-pointer -fno-schedule-insns
+|  CFLAGS   = -DSTATIC_LIBDVBCSA=0 -mfpu=neon -DWITH_SSL=1 -DWITH_LIBUSB=1 -DWITH_PCSC=1 -DWITH_LIBDVBCSA=1
+|  LDFLAGS  = -Wl,--gc-sections
+|  LIBS     = -lssl -lcrypto -lusb-1.0 -lpcsclite -ldvbcsa -lpthread -ldl
+|  UseFlags = USE_SSL=1 USE_LIBCRYPTO=1 USE_LIBUSB=1 USE_PCSC=1 USE_LIBDVBCSA=1
+| Config:
+|  Addons   : WEBIF WEBIF_WIKI HAVE_DVBAPI WITH_ARM_NEON WITH_SIGNING WITH_EMU WITH_SOFTCAM
+|  Protocols: CAMD33 CAMD35 CCCAM GBOX STREAMRELAY
+|  Readers  : NAGRA IRDETO CONAX SECA VIACCESS
+|  CardRdrs : PHOENIX INTERNAL SMART PCSC
+|  Compiler : armv7a-vuplus4k-linux-gnueabihf-gcc (crosstool-NG 1.26.0.30_cd0d146 - simplebuild3) 13.2.0, OpenSSL 3.6.5 29 Sep 2026
+|  Signing  : OpenSSL 3.5.5 27 Jan 2026
+|  Config   : build/armv7a-vuplus4k-linux-gnueabihf-ssl-libusb-pcsc-libdvbcsa/config.mak
+|  Binary   : /binaries/oscam-git11991-802@efe064ec-vuplus4k_armv7a_ok
++-------------------------------------------------------------------------------
+HOSTCC webif/pages_gen
+HOSTCC webif/wiki_gen
+GEN webif/pages.c
+GEN webif/pages_wiki.c
+WIKI Parsed 16 markdown files in ../wiki/pages/configuration
+WIKI Processed 717 entries: 716 included, 1 skipped (disabled in config)
+GEN Compressed 267120 wiki entry bytes into 94412 bytes. 172708 saved bytes (64.7%).
+CC module-webif.c
+CC oscam-signing.c
+CC oscam.c
+LINK /binaries/oscam.debug
+SIGN SHA256(64): example -> Verified OK <- DIGEST(72)
+STRIP /binaries/oscam
+SIGN SHA256(64): example -> Verified OK <- DIGEST(70)
+
+ |  TIME  > [  1 min(s) 38 secs ]
+
+ lösche oscam.debug
+
+oscam-git11991-802@efe064ec-vuplus4k_armv7a_ok.tar.gz
+created
+
+oscam-git11991-802@efe064ec-vuplus4k_armv7a_ok.tar.gz
+nach
+/archive

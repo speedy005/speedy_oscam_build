@@ -80,7 +80,7 @@ class PatchMarker:
             ],
         }
 
-    def s3_text(self):
+    def nitro_text(self):
         return r"\n\t\t".join(
             patch.name for patch in self.patches
         )

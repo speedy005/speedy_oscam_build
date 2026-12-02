@@ -144,8 +144,16 @@ def remove_source(source_id: str) -> None:
         _write_registry(remaining)
 
 
-def record_source_checkout(source_id: str, checkout_path: Path) -> SourceInfo:
+def record_source_checkout(
+    source_id: str,
+    checkout_path: Path,
+    *,
+    command_runner=None,
+) -> SourceInfo:
     """Record a completed managed checkout without changing source files."""
+    if command_runner is not None and not callable(command_runner):
+        raise SourceRegistryError("Invalid repository command runner.")
+
     with _LOCK:
         sources = _read_registry()
 
@@ -181,7 +189,14 @@ def record_source_checkout(source_id: str, checkout_path: Path) -> SourceInfo:
                     get_git_head_commit,
                 )
 
-                commit_hash = get_git_head_commit(actual)
+                head_options = {}
+                if command_runner is not None:
+                    head_options["command_runner"] = command_runner
+
+                commit_hash = get_git_head_commit(
+                    actual,
+                    **head_options,
+                )
 
             updated = source.model_copy(
                 update={
@@ -276,6 +291,8 @@ def record_source_fast_forward(
     source_id: str,
     previous_commit: str,
     new_commit: str,
+    *,
+    command_runner=None,
 ) -> SourceInfo:
     """Persist an explicitly applied fast-forward without changing revision."""
     from app.services.source_manager.revisions import get_git_head_commit
@@ -315,9 +332,7 @@ def record_source_fast_forward(
                     "Der registrierte Commit hat sich zwischenzeitlich geändert."
                 )
 
-            actual_commit = get_git_head_commit(
-                Path(source.checkout_path)
-            )
+            actual_commit = get_git_head_commit(Path(source.checkout_path), **({"command_runner": command_runner} if command_runner is not None else {}))
             if actual_commit != new_commit:
                 raise SourceRegistryError(
                     "Git-HEAD stimmt nicht mit dem neuen Commit überein."

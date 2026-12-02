@@ -7,6 +7,10 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.api.schemas.source import SourceCreate, SourceInfo
 from app.services.source_manager.checkout import SourceCheckoutError
+from app.services.source_manager.nitro_checkout_runtime import (
+    CheckoutRuntimeUnavailable,
+    checkout_with_runtime,
+)
 from app.services.source_manager.operations import (
     checkout_registered_source,
     fast_forward_registered_source,
@@ -166,8 +170,19 @@ def sources_fast_forward(source_id: str) -> dict[str, object]:
 @router.post("/{source_id}/fetch")
 def sources_fetch(source_id: str) -> dict[str, object]:
     """Fetch Git remote references only after an explicit POST request."""
+    from app.api.routes.builds import get_bound_runtime
+    from app.services.source_manager.nitro_checkout_runtime import fetch_with_runtime
+
     try:
-        return fetch_registered_source(source_id)
+        return fetch_with_runtime(
+            get_bound_runtime(),
+            source_id,
+            fetch_operation=fetch_registered_source,
+        )
+    except CheckoutRuntimeUnavailable as exc:
+        raise HTTPException(
+            status_code=503, detail=str(exc)
+        ) from exc
     except SourceRegistryError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SourceCheckoutError as exc:
@@ -177,8 +192,19 @@ def sources_fetch(source_id: str) -> dict[str, object]:
 @router.post("/{source_id}/checkout", response_model=SourceInfo)
 def sources_checkout(source_id: str):
     """Explicitly create a managed Git or SVN checkout."""
+    from app.api.routes.builds import get_bound_runtime
+
     try:
-        return checkout_registered_source(source_id)
+        return checkout_with_runtime(
+            get_bound_runtime(),
+            source_id,
+            checkout_operation=checkout_registered_source,
+        )
+    except CheckoutRuntimeUnavailable as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
     except SourceCheckoutError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except SourceRegistryError as exc:

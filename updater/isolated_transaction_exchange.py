@@ -689,7 +689,7 @@ def restore_interrupted_release(
         restored_program.resolve(strict=True)
             == restored_program
         and restored_program.name == "program"
-        and restored_program.parent.parent == Path("/tmp")
+        and restored_program.parent.parent == Path(tempfile.gettempdir()).resolve()
         and restored_program.parent.name.startswith(
             "speedy-restore-integration-"
         ),

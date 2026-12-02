@@ -74,6 +74,7 @@ class BuildRunner:
         self._confirmed_child_exits = {}
         self._supervisors = {}
         self._session_release_ready = set()
+        self._upx_verifications = set()
 
     def _register_supervisor_owner(self, build_id, owner):
         """Register a supervisor without legacy signal routing."""
@@ -770,9 +771,177 @@ class BuildRunner:
                     build_id, exc
                 )
 
+    def run_persistent_upx_verification(
+        self,
+        build_id,
+        command,
+        *,
+        directory_fd,
+        timeout_seconds=15.0,
+        abort_requested=None,
+    ):
+        """Verify and archive only this runtime's UPX phase."""
+        from .upx_persistent_supervision import (
+            run_persistent_verification,
+        )
+        from .upx_supervision import UPXCleanupUnresolved
+
+        with self._lock:
+            if (
+                not self._supervised
+                or self._process_root is None
+                or self._shutting_down
+                or self._signal_failures
+                or self._unresolved_children
+                or self._starting
+                or self._processes
+                or self._handles
+                or self._supervisors
+                or self._upx_verifications != {build_id}
+                or build_id not in self._session_release_ready
+            ):
+                raise ProcessSessionError(
+                    "Persistent UPX admission denied."
+                )
+
+            report = inspect_process_recovery(
+                self._process_root
+            )
+
+            if (
+                report.status != "children_reaped"
+                or report.invalid_names
+                or report.recovery_allowed is not False
+                or len(report.entries) != 1
+                or report.entries[0].build_id != build_id
+                or report.entries[0].status != "child_reaped"
+                or report.entries[0].descendants_verified
+                    is not False
+            ):
+                raise ProcessSessionError(
+                    "Original build completion proof required."
+                )
+
+        phase_id = run_persistent_verification(
+            command,
+            process_root=self._process_root,
+            workdir=f"/proc/self/fd/{directory_fd}",
+            directory_fd=directory_fd,
+            admission_lock=self._lock,
+            timeout_seconds=timeout_seconds,
+            abort_requested=abort_requested,
+        )
+
+        try:
+            with self._lock:
+                if (
+                    self._shutting_down
+                    or self._signal_failures
+                    or self._unresolved_children
+                    or build_id in self._cancelled
+                    or self._upx_verifications != {build_id}
+                    or build_id not in self._session_release_ready
+                ):
+                    raise ValueError(
+                        "UPX verification release cancelled."
+                    )
+
+                report = inspect_process_recovery(
+                    self._process_root
+                )
+
+                if (
+                    phase_id == build_id
+                    or report.status != "children_reaped"
+                    or report.invalid_names
+                    or report.recovery_allowed is not False
+                    or len(report.entries) != 2
+                    or {e.build_id for e in report.entries}
+                        != {build_id, phase_id}
+                    or any(
+                        e.status != "child_reaped"
+                        or e.descendants_verified is not False
+                        for e in report.entries
+                    )
+                ):
+                    raise ProcessSessionError(
+                        "UPX phase completion evidence mismatch."
+                    )
+
+                release_completed_process(
+                    self._process_root, phase_id
+                )
+
+                remaining = inspect_process_recovery(
+                    self._process_root
+                )
+
+                if (
+                    remaining.status != "children_reaped"
+                    or remaining.invalid_names
+                    or remaining.recovery_allowed is not False
+                    or len(remaining.entries) != 1
+                    or remaining.entries[0].build_id != build_id
+                    or remaining.entries[0].status != "child_reaped"
+                    or remaining.entries[0].descendants_verified
+                        is not False
+                ):
+                    raise ProcessSessionError(
+                        "Original build evidence changed."
+                    )
+
+        except BaseException as exc:
+            raise UPXCleanupUnresolved(
+                "Persistent UPX journal release unresolved."
+            ) from exc
+
+        return phase_id
+
+    def begin_upx_verification(self, build_id):
+        """Track post-build verification until process cleanup."""
+        with self._lock:
+            if self._shutting_down or self._signal_failures:
+                raise RuntimeError("UPX verification admission closed.")
+
+            if build_id in self._upx_verifications:
+                raise RuntimeError("UPX verification already active.")
+
+            if self.monitor.get_session(build_id)["status"] != "success":
+                raise RuntimeError("Successful build required.")
+
+            self._upx_verifications.add(build_id)
+
+    def upx_abort_requested(self, build_id):
+        with self._lock:
+            return (
+                self._shutting_down
+                or build_id in self._cancelled
+                or bool(self._signal_failures)
+                or build_id not in self._upx_verifications
+            )
+
+    def finish_upx_verification(self, build_id):
+        with self._lock:
+            if build_id not in self._upx_verifications:
+                raise RuntimeError("Unknown UPX verification.")
+
+            aborted = (
+                self._shutting_down
+                or build_id in self._cancelled
+                or bool(self._signal_failures)
+            )
+
+            self._upx_verifications.remove(build_id)
+            self._cancelled.discard(build_id)
+            return not aborted
+
     def cancel(self, build_id: str) -> bool:
         """Request termination of a tracked build process."""
         with self._lock:
+            if build_id in self._upx_verifications:
+                self._cancelled.add(build_id)
+                return True
+
             if build_id in self._supervisors:
                 return self._request_supervisor_stop(
                     build_id,
@@ -833,6 +1002,7 @@ class BuildRunner:
                 set(self._processes)
                 | set(self._starting)
                 | set(self._supervisors)
+                | set(self._upx_verifications)
             )
 
         for build_id in build_ids:
@@ -853,6 +1023,7 @@ class BuildRunner:
                     | set(self._supervisors)
                     | set(self._signal_failures)
                     | set(self._unresolved_children)
+                    | set(self._upx_verifications)
                 )
 
             if not remaining:

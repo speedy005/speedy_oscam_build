@@ -39,14 +39,28 @@ FRONTEND_DIR = Path(__file__).resolve().parent / "frontend"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Cancel active builds during normal API server shutdown."""
+    from app.services.speedy_update_runtime_startup import (
+        SpeedyUpdateRuntimeStartup,
+    )
+
+    update_check = SpeedyUpdateRuntimeStartup(
+        build_routes.get_bound_runtime()
+    )
+    app.state.speedy_update = update_check
+
     try:
+        await update_check.start()
         yield
     finally:
-        if build_routes.get_bound_runtime() is None:
-            if build_routes.runner is not None:
-                build_routes.runner.shutdown()
-        else:
-            build_routes.get_bound_runtime().tasks.close_admission()
+        try:
+            if build_routes.get_bound_runtime() is None:
+                if build_routes.runner is not None:
+                    build_routes.runner.shutdown()
+            else:
+                build_routes.get_bound_runtime().tasks.close_admission()
+
+        finally:
+            await update_check.close()
 
 app = FastAPI(
     title=API_TITLE,
@@ -202,3 +216,18 @@ def recovery_status():
         )
 
     return inspect_runtime_status(runtime)
+
+
+@app.get("/api/speedy-update/status")
+def speedy_update_status():
+    """Return cached update status without network access."""
+    from app.services.speedy_update_startup import _status
+
+    controller = getattr(
+        app.state, "speedy_update", None
+    )
+
+    if controller is None:
+        return _status("not_checked")
+
+    return controller.status()

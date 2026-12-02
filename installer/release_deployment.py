@@ -40,6 +40,35 @@ def _identity(path):
     return info.st_dev, info.st_ino
 
 
+
+def _mkdir_private_parents(root, directory):
+    """Create private deployment directories independent of umask."""
+    relative = directory.relative_to(root)
+    current = root
+
+    for component in relative.parts:
+        current = current / component
+
+        try:
+            current.mkdir(mode=0o700)
+        except FileExistsError:
+            pass
+
+        info = current.lstat()
+
+        _require(
+            stat.S_ISDIR(info.st_mode)
+            and info.st_uid == os.geteuid()
+            and current.resolve(strict=True) == current,
+            "Unsafe deployment subdirectory.",
+        )
+
+        _require(
+            stat.S_IMODE(info.st_mode) == 0o700,
+            "Private deployment subdirectory required.",
+        )
+
+
 def _sync(path):
     fd = os.open(
         path,
@@ -154,9 +183,7 @@ def deploy_isolated_release(
             incoming = source / record.path
             outgoing = staging / record.path
 
-            outgoing.parent.mkdir(
-                parents=True, exist_ok=True
-            )
+            _mkdir_private_parents(staging, outgoing.parent)
 
             _require(
                 incoming.resolve(strict=True) == incoming,
@@ -389,9 +416,7 @@ def deploy_local_program(
                 "Unsafe source file path.",
             )
 
-            outgoing.parent.mkdir(
-                parents=True, exist_ok=True
-            )
+            _mkdir_private_parents(staging, outgoing.parent)
 
             fd = os.open(
                 incoming,

@@ -95,7 +95,7 @@
                         <small id="api-status">Connecting...</small>
                     </div>
                 </div>
-                <div class="sidebar-version">SPEEDY BUILD <span>v0.1.1</span></div>
+                <div class="sidebar-version">SPEEDY BUILD <span>v0.1.2</span></div>
             </div>
         </aside>
 
@@ -201,6 +201,174 @@
                                role="status"></p>
                         </form>
                     </article>
+
+                    <article class="panel" id="speedy-program-update-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <span class="panel-kicker">SPEEDY UPDATE</span>
+                                    <h2>Speedy Program Updates</h2>
+                                </div>
+                            </div>
+
+                            <p id="speedy-program-update-status"
+                               role="status"
+                               aria-live="polite">
+                                Loading program update status...
+                            </p>
+
+                            <div class="toolchain-metadata">
+                                Installed version:
+                                <span id="speedy-program-installed-version">Unknown</span>
+                            </div>
+
+                            <div class="toolchain-metadata">
+                                Published version:
+                                <span id="speedy-program-published-version">Unknown</span>
+                            </div>
+
+                            <p id="speedy-program-update-notice">
+                                Informational release check only.
+                                Release metadata is not authenticated.
+                                No installation is authorized.
+                            </p>
+
+                            <button type="button"
+                                    class="button button-secondary"
+                                    id="speedy-program-update-refresh">
+                                Refresh Status
+                            </button>
+
+                            <p class="toolchain-metadata">
+                                Refresh reads the cached startup check.
+                                Changes to the update-check preference
+                                take effect at the next server startup.
+                            </p>
+                        </article>
+
+                        <article class="panel" id="nitro-settings-panel">
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-kicker">
+                                    SPEEDY NITRO BUILD CONFIGURATION
+                                </span>
+                                <h2>Nitro Build Settings</h2>
+                            </div>
+                        </div>
+
+                        <p>
+                            Configure Nitro build preferences.
+                            Saving does not start a build,
+                            update or installation.
+                        </p>
+
+                        <form id="nitro-settings-form"
+                              class="source-form">
+
+                            <fieldset id="nitro-settings-fields"
+                                      disabled>
+
+                                <details open>
+                                    <summary>Compiler and CPU</summary>
+
+                                    <div class="form-field">
+                                        <label for="nitro-compiler">
+                                            Compiler optimization
+                                        </label>
+                                        <select id="nitro-compiler"
+                                                required></select>
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="nitro-max-cpus">
+                                            Maximum CPU count
+                                        </label>
+                                        <input id="nitro-max-cpus"
+                                               type="number"
+                                               min="1"
+                                               step="1"
+                                               required>
+                                    </div>
+                                </details>
+
+                                <details open>
+                                    <summary>UPX Compression</summary>
+
+                                    <div class="form-field">
+                                        <label>
+                                            <input id="nitro-upx-enabled"
+                                                   type="checkbox">
+                                            Enable UPX compression
+                                        </label>
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="nitro-upx-level">
+                                            Compression level
+                                        </label>
+                                        <select id="nitro-upx-level"
+                                                required></select>
+                                    </div>
+                                </details>
+
+                                <details>
+                                    <summary>
+                                        General Nitro Settings
+                                    </summary>
+                                    <div id="nitro-general-options"></div>
+                                </details>
+
+                                <details>
+                                    <summary>OSCam Features</summary>
+
+                                    <div class="form-field">
+                                        <label>
+                                            <input
+                                                id="nitro-custom-features"
+                                                type="checkbox">
+                                            Use custom feature selection
+                                        </label>
+
+                                        <small>
+                                            Disabled preserves source
+                                            configuration defaults.
+                                            Enabling custom selection
+                                            requires reviewing all
+                                            feature groups.
+                                        </small>
+                                    </div>
+
+                                    <div id="nitro-feature-options"></div>
+                                </details>
+
+                                <div class="form-actions">
+                                    <button
+                                        type="submit"
+                                        class="button button-primary">
+                                        Save Nitro Settings
+                                    </button>
+                                </div>
+
+                            </fieldset>
+
+                            <div class="form-actions">
+                                <button
+                                    id="nitro-settings-reload"
+                                    type="button"
+                                    class="button">
+                                    Reload Saved Settings
+                                </button>
+                            </div>
+
+                            <p id="nitro-settings-message"
+                               class="source-form-message"
+                               role="status"
+                               aria-live="polite">
+                                Settings not loaded.
+                            </p>
+
+                        </form>
+                    </article>
+
                 </section>
 
 
@@ -501,8 +669,8 @@
                     <article class="panel" id="speedy-update-panel">
         <div class="panel-header">
             <div>
-                <span class="panel-kicker">TOOLCHAIN UPDATER</span>
-                <h2>Toolchain Updates</h2>
+                <span class="panel-kicker">SPEEDY TUP</span>
+                <h2>Speedy TUP – Toolchain Updates</h2>
             </div>
         </div>
 
@@ -877,8 +1045,28 @@ No session selected.</pre>
                 <div id="pc-selection"></div>
                 <label>
                     <input type="checkbox" id="pc-webif">
-                    WebIf patch identification
+                    WebIf patch identification (saved profile)
                 </label>
+
+                <label for="pc-webif-mode">
+                    Workspace WebIf patch identification
+                </label>
+                <select id="pc-webif-mode">
+                    <option value="auto" selected>
+                        Use Speedy Nitro setting
+                    </option>
+                    <option value="enabled">
+                        Explicitly enabled
+                    </option>
+                    <option value="disabled">
+                        Explicitly disabled
+                    </option>
+                </select>
+                <small>
+                    Workspace operations use this selection.
+                    Saved profiles retain their own WebIf value.
+                </small>
+
                 <button class="button button-primary" id="pc-validate">
                     Validate selection
                 </button>
@@ -1093,7 +1281,7 @@ No session selected.</pre>
     </article>
 
     <footer class="rc-footer">
-        Read-only diagnostics · Standalone · No S3 connection
+        Read-only diagnostics · Standalone · No external S3 connection
     </footer>
 </section>
 
@@ -1110,6 +1298,7 @@ No session selected.</pre>
 
     <script src="/static/js/recovery-center.js" defer></script>
     <script src="/static/js/app.js" defer></script>
+    <script src="/static/js/speedy-program-update.js" defer></script>
     <script src="/static/js/patch-center.js" defer></script>
     <script src="/static/js/build-center.js" defer></script>
 <script src="/static/js/configuration-studio.js"></script>

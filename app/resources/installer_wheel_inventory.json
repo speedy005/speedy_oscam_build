@@ -4,8 +4,8 @@
   "python_version": "3.14",
   "platform": "linux",
   "architecture": "x86_64",
-  "required_package_count": 14,
-  "available_package_count": 14,
+  "required_package_count": 15,
+  "available_package_count": 15,
   "missing_packages": [],
   "wheels": [
     {
@@ -119,6 +119,20 @@
       "trusted_origin_verified": false,
       "source": "local_pip_http_cache",
       "filename_reconstructed": true
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "filename": "packaging-26.4-py3-none-any.whl",
+      "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "size_bytes": 140049,
+      "platform_compatible": true,
+      "metadata_matches": true,
+      "zip_integrity_checked": true,
+      "local_checksum_recorded": true,
+      "trusted_origin_verified": true,
+      "source": "official_pypi_download",
+      "filename_reconstructed": false
     },
     {
       "name": "pydantic",

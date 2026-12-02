@@ -116,6 +116,7 @@ class ProtectedSupervisorStart:
                         child_fds,
                         report_fd=self.receiver.child_fd,
                         control_fd=self.channel.child_fd,
+                        command=command,
                     )
                 )
 
@@ -125,6 +126,68 @@ class ProtectedSupervisorStart:
                     raise SupervisorStartError(
                         "Invalid inherited descriptors."
                     )
+
+                from app.core.nitro_repository_fd_policy import (
+                    validate_repository_fd_request,
+                    REPOSITORY_MEMFD_TARGET,
+                )
+
+                from app.core.nitro_url_fd_policy import (
+                    validate_url_fd_request,
+                )
+                from app.core.nitro_url_descriptor import (
+                    MEMFD_NAME,
+                )
+                import os
+
+                dedicated_url = validate_url_fd_request(
+                    command, child_descriptors
+                )
+
+                dedicated_repository = (
+                    validate_repository_fd_request(
+                        command, child_descriptors
+                    )
+                )
+
+                if dedicated_repository and inherited_fds:
+                    raise SupervisorStartError(
+                        "Additional repository launch descriptors forbidden."
+                    )
+
+                if dedicated_repository and (
+                    type(timeout_seconds) not in (int, float)
+                    or timeout_seconds != int(command[9])
+                ):
+                    raise SupervisorStartError(
+                        "Repository worker and supervisor timeout mismatch."
+                    )
+
+                if dedicated_url and inherited_fds:
+                    raise SupervisorStartError(
+                        "Additional URL launch descriptors forbidden."
+                    )
+
+                for fd in inherited_fds:
+                    if (
+                        type(fd) is int
+                        and fd >= 3
+                        and os.readlink(f"/proc/self/fd/{fd}")
+                        == REPOSITORY_MEMFD_TARGET
+                    ):
+                        raise SupervisorStartError(
+                            "Protected repository descriptor requires dedicated admission."
+                        )
+
+                    if (
+                        type(fd) is int
+                        and fd >= 3
+                        and os.readlink(f"/proc/self/fd/{fd}")
+                        == f"/memfd:{MEMFD_NAME} (deleted)"
+                    ):
+                        raise SupervisorStartError(
+                            "Protected URL descriptor requires dedicated admission."
+                        )
 
                 combined_descriptors = (
                     *inherited_fds,
@@ -171,6 +234,13 @@ class ProtectedSupervisorStart:
                     start_new_session=True,
                     **environment_options,
                 )
+
+                # Popen owns stdout separately from the other
+                # supervisor resources. Close it deterministically.
+                if self.process.stdout is not None:
+                    self._resources.callback(
+                        self.process.stdout.close
+                    )
 
                 self.gate.child_started()
                 self.channel.child_started()

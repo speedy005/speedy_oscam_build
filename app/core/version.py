@@ -2,6 +2,8 @@
 
 import re
 from pathlib import Path
+from zipimport import zipimporter
+from zipfile import ZipFile
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VERSION_FILE = PROJECT_ROOT / "VERSION"
@@ -32,8 +34,33 @@ def parse_version(value: str) -> tuple[int, int, int]:
 
 def read_version(path: Path = VERSION_FILE) -> str:
     """Read the local version without network access."""
-    with path.open("rb") as stream:
-        raw = stream.read(129)
+    if path == VERSION_FILE and isinstance(
+        __loader__, zipimporter
+    ):
+        archive = Path(__loader__.archive).resolve()
+        if archive != PROJECT_ROOT:
+            raise ValueError("Invalid version archive location.")
+
+        with ZipFile(archive, "r") as bundle:
+            entries = [
+                entry for entry in bundle.infolist()
+                if entry.filename == "VERSION"
+            ]
+
+            if not entries:
+                raise FileNotFoundError("VERSION")
+
+            if len(entries) != 1 or entries[0].is_dir():
+                raise ValueError("Invalid version archive entry.")
+
+            if entries[0].file_size > 128:
+                raise ValueError("Version file is too large.")
+
+            with bundle.open(entries[0], "r") as stream:
+                raw = stream.read(129)
+    else:
+        with path.open("rb") as stream:
+            raw = stream.read(129)
 
     if len(raw) > 128:
         raise ValueError("Version file is too large.")

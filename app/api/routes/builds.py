@@ -1,3 +1,6 @@
+from app.services.nitro_settings import NitroBuildSettings
+from app.services.nitro_preferences import snapshot_nitro_build_settings
+
 import json
 import logging
 from pathlib import Path
@@ -339,6 +342,186 @@ def _release_build_start(build_id: str) -> None:
 
 
 
+
+def _apply_reserved_nitro_features(
+    build_id,
+    task_token,
+    preference_snapshot,
+):
+    """Borrow only the already activated build reservation."""
+
+    from app.services.build_engine.nitro_feature_apply import (
+        apply_nitro_features,
+    )
+
+    borrowed = False
+
+    def reserve(requested_id):
+        nonlocal borrowed
+
+        with _start_lock:
+            if (
+                borrowed
+                or requested_id != build_id
+                or build_id not in _pending_starts
+                or build_id in _pending_patch_operations
+            ):
+                return False
+
+            if _task_registry is not None:
+                entry = _task_tokens.get(build_id)
+
+                if (
+                    entry is None
+                    or entry[0] is not _task_registry
+                    or entry[1] is not task_token
+                    or task_token is None
+                    or build_id not in _active_registry_tasks
+                ):
+                    return False
+
+            elif task_token is not None:
+                return False
+
+            borrowed = True
+            return True
+
+    def release(requested_id):
+        nonlocal borrowed
+
+        with _start_lock:
+            if requested_id != build_id or not borrowed:
+                raise RuntimeError(
+                    "Invalid borrowed workspace reservation."
+                )
+
+            borrowed = False
+
+    with runner._lock:
+        if runner._shutting_down:
+            raise ValueError("Build runner is shutting down.")
+
+    require_build_recovery_clear(build_id)
+
+    result = apply_nitro_features(
+        build_id,
+        preference_snapshot,
+        access={
+            "monitor": monitor,
+            "workspaces": coordinator.workspaces,
+            "reserve": reserve,
+            "release": release,
+        },
+    )
+
+    if borrowed:
+        raise RuntimeError(
+            "Borrowed workspace reservation not released."
+        )
+
+    require_build_recovery_clear(build_id)
+
+    return result
+
+
+def _apply_reserved_nitro_webif(
+    build_id,
+    task_token,
+    preference_snapshot,
+):
+    """Borrow only the already activated build reservation."""
+
+    from app.services.patch_manager.build_access import (
+        patch_build_access,
+    )
+    from app.services.patch_manager.nitro_webif_transaction import (
+        apply_existing_patch_webif,
+    )
+
+    enabled = bool(
+        preference_snapshot.general_values()["PATCH_WEBIF"]
+    )
+
+    if not enabled:
+        return False
+
+    borrowed = False
+
+    def reserve(requested_id):
+        nonlocal borrowed
+
+        with _start_lock:
+            if (
+                borrowed
+                or requested_id != build_id
+                or build_id not in _pending_starts
+                or build_id in _pending_patch_operations
+            ):
+                return False
+
+            if _task_registry is not None:
+                entry = _task_tokens.get(build_id)
+
+                if (
+                    entry is None
+                    or entry[0] is not _task_registry
+                    or entry[1] is not task_token
+                    or task_token is None
+                    or build_id not in _active_registry_tasks
+                ):
+                    return False
+
+            elif task_token is not None:
+                return False
+
+            borrowed = True
+            return True
+
+    def release(requested_id):
+        nonlocal borrowed
+
+        with _start_lock:
+            if requested_id != build_id or not borrowed:
+                raise RuntimeError(
+                    "Invalid borrowed workspace reservation."
+                )
+
+            borrowed = False
+
+    with runner._lock:
+        if runner._shutting_down:
+            raise ValueError("Build runner is shutting down.")
+
+    require_build_recovery_clear(build_id)
+
+
+    access = {
+            "monitor": monitor,
+            "workspaces": coordinator.workspaces,
+            "reserve": reserve,
+            "release": release,
+        }
+
+    with patch_build_access(build_id, **access) as workspace:
+        with runner._lock:
+            if runner._shutting_down:
+                raise ValueError(
+                    "Build runner is shutting down."
+                )
+
+        result = apply_existing_patch_webif(
+            workspace,
+            enabled=True,
+        )
+
+    if borrowed:
+        raise RuntimeError(
+            "Borrowed WebIf reservation was not released."
+        )
+
+    return result
+
+
 def _execute_background_build(
     build_id: str,
     binary_name: str,
@@ -348,13 +531,39 @@ def _execute_background_build(
     keep_debug: bool = False,
     keep_list_smargo: bool = False,
     archive_binary: bool = True,
+    nitro_settings: NitroBuildSettings | None = None,
+    preference_snapshot=None,
+    qemu_options=None,
 ) -> None:
     """Build, publish on success, and release the start reservation."""
     if not _activate_background_task(build_id, task_token):
         return
 
     try:
+        if preference_snapshot is not None:
+            if preference_snapshot.build != nitro_settings:
+                raise ValueError("Nitro build snapshot mismatch.")
+
+            if preference_snapshot.features is not None:
+                _apply_reserved_nitro_features(
+                    build_id,
+                    task_token,
+                    preference_snapshot,
+                )
+
+            _apply_reserved_nitro_webif(
+                build_id,
+                task_token,
+                preference_snapshot,
+            )
+
+            # Source configuration may have changed.
+            # Derive the final name from the current workspace.
+            binary_name = coordinator.binary_name(build_id)
+
         output_options = {}
+        if nitro_settings is not None:
+            output_options["nitro_settings"] = nitro_settings
         if keep_debug:
             output_options["keep_debug"] = True
         if keep_list_smargo:
@@ -364,6 +573,15 @@ def _execute_background_build(
 
         if qemu_diagnostics:
             output_options["qemu_diagnostics"] = True
+
+        if qemu_options is not None:
+            output_options["qemu_options"] = dict(qemu_options)
+
+        if preference_snapshot is not None:
+            output_options["verbose"] = preference_snapshot.verbose_enabled()
+            output_options["buildcmd_enabled"] = (
+                preference_snapshot.buildcmd_enabled()
+            )
 
         coordinator.execute_and_publish(
             build_id,
@@ -412,7 +630,18 @@ def builds_start(
     archive_binary: bool = True,
 ):
     """Queue a prepared build using only the server-generated recipe."""
-    with runner._lock:
+    admission_lock = runner._lock
+
+    if not admission_lock.acquire(blocking=False):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Process admission is temporarily busy. "
+                "Retry after the active operation completes."
+            ),
+        )
+
+    try:
         if runner._shutting_down:
             raise HTTPException(
                 status_code=503,
@@ -447,6 +676,9 @@ def builds_start(
                     else "Build start already requested."
                 ),
             )
+
+    finally:
+        admission_lock.release()
 
     try:
         try:
@@ -485,8 +717,35 @@ def builds_start(
             )
 
         try:
+            from app.services.nitro_preferences import snapshot_nitro_preferences
+
+            preference_snapshot = snapshot_nitro_preferences()
+
+            nitro_settings = (
+                preference_snapshot.build
+                if preference_snapshot is not None
+                else None
+            )
+
+            if preference_snapshot is not None:
+                publication = preference_snapshot.publication_options()
+
+                keep_debug = publication["keep_debug"]
+                keep_list_smargo = publication["keep_list_smargo"]
+                archive_binary = publication["archive_binary"]
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=str(exc),
+            ) from exc
+
+        try:
             binary_name = coordinator.binary_name(build_id)
-            coordinator.recipe(build_id)
+            coordinator.recipe(
+                build_id,
+                **({'nitro_settings': nitro_settings}
+                   if nitro_settings is not None else {}),
+            )
         except ValueError as exc:
             raise HTTPException(
                 status_code=409,
@@ -497,6 +756,19 @@ def builds_start(
             {"task_token": task_token}
             if task_token is not None else {}
         )
+
+        if nitro_settings is not None:
+            task_kwargs["nitro_settings"] = nitro_settings
+
+        if preference_snapshot is not None:
+            qemu_options = preference_snapshot.qemu_options()
+            qemu_diagnostics = qemu_options["enabled"]
+            task_kwargs["qemu_options"] = qemu_options
+
+        if preference_snapshot is not None:
+            task_kwargs["preference_snapshot"] = (
+                preference_snapshot
+            )
 
         if keep_debug:
             task_kwargs["keep_debug"] = True
@@ -547,7 +819,35 @@ def builds_prepare(build_id: str):
                 detail="Build runtime is shutting down.",
             )
 
-        session = coordinator.prepare(build_id)
+        runtime = get_bound_runtime()
+
+        if runtime is None:
+            session = coordinator.prepare(build_id)
+        else:
+            from app.services.source_manager.nitro_checkout_runtime import (
+                CheckoutRuntimeUnavailable,
+                prepare_with_runtime,
+            )
+            from app.services.source_manager.checkout import (
+                SourceCheckoutError,
+            )
+
+            try:
+                session = prepare_with_runtime(
+                    runtime,
+                    build_id,
+                    prepare_operation=coordinator.prepare,
+                )
+            except CheckoutRuntimeUnavailable as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail=str(exc),
+                ) from exc
+            except SourceCheckoutError as exc:
+                raise HTTPException(
+                    status_code=409,
+                    detail=str(exc),
+                ) from exc
         return _public_session(session)
 
     except KeyError as exc:
@@ -746,7 +1046,7 @@ class BuildPatchPreviewRequest(PatchSelectionRequest):
         strict=True,
     )
 
-    webif: bool = False
+    webif: bool | None = None
 
     timeout_seconds: float = Field(
         default=30.0,
@@ -776,7 +1076,7 @@ def builds_patch_preview(
             reserve=_reserve_patch_operation,
             release=_release_patch_operation,
             runner=run_patch_process,
-            webif=payload.webif,
+            webif=_resolve_patch_webif(payload.webif),
             timeout_seconds=payload.timeout_seconds,
         )
 
@@ -828,7 +1128,7 @@ def builds_patch_apply(
             reserve=_reserve_patch_operation,
             release=_release_patch_operation,
             runner=run_patch_process,
-            webif=payload.webif,
+            webif=_resolve_patch_webif(payload.webif),
             timeout_seconds=payload.timeout_seconds,
         )
 
@@ -946,7 +1246,7 @@ def builds_patch_repatch(
             reserve=_reserve_patch_operation,
             release=_release_patch_operation,
             runner=run_patch_process,
-            webif=payload.webif,
+            webif=_resolve_patch_webif(payload.webif),
             timeout_seconds=payload.timeout_seconds,
             publish=payload.publish,
         )
@@ -1352,3 +1652,22 @@ def builds_configuration_backup_restore(
             **_configuration_studio_access(),
         )
     )
+
+
+def _resolve_patch_webif(
+    requested: bool | None,
+) -> bool:
+    """Resolve S3 defaults before starting a patch transaction."""
+
+    from app.services.patch_manager.nitro_webif import (
+        resolve_webif_setting,
+    )
+
+    try:
+        return resolve_webif_setting(requested)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Invalid stored S3 patch preferences.",
+        ) from exc
+

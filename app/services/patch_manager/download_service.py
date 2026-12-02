@@ -102,7 +102,7 @@ def download_configured_patches(
     allow_http: bool = False,
     stop_on_error: bool = False,
 ) -> DownloadBatchReport:
-    """Download and store patches in S3 configuration order."""
+    """Download and store patches in Nitro configuration order."""
 
     entries = parse_download_config(config_text)
 

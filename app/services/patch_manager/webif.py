@@ -1,4 +1,4 @@
-"""S3-compatible patch information for OSCam."""
+"""Speedy Nitro patch information with legacy compatibility."""
 
 from dataclasses import dataclass
 import re
@@ -92,23 +92,28 @@ def prepare_webif_patch(
     config_match = config_matches[0]
     oscam_match = oscam_matches[0]
 
-    marker_text = rb"yes\n\t\t" + marker.s3_text().encode("ascii")
-
-    definition = (
-        b'#define S3PATCHED "'
-        + marker_text
-        + b'"'
-        + config_nl
-    )
+    marker_text = rb"yes\n\t\t" + marker.nitro_text().encode("ascii")
 
     indent = oscam_match.group(1)
 
-    block = oscam_nl.join((
-        b"#ifdef S3PATCHED",
-        indent
-        + rb'fprintf(fp, "Patched:\t%s\n", S3PATCHED);',
-        b"#endif",
-    ))
+    def marker_parts(symbol):
+        definition = (
+            b'#define ' + symbol + b' "'
+            + marker_text
+            + b'"'
+            + config_nl
+        )
+
+        block = oscam_nl.join((
+            b"#ifdef " + symbol,
+            indent
+            + rb'fprintf(fp, "Patched:\t%s\n", '
+            + symbol
+            + b");",
+            b"#endif",
+        ))
+
+        return definition, block
 
     config_position = config_match.start()
     oscam_position = oscam_match.end()
@@ -123,17 +128,30 @@ def prepare_webif_patch(
             "Missing WebifPort line ending."
         )
 
-    if (
-        b"S3PATCHED" in config_data
-        or b"S3PATCHED" in oscam_data
-    ):
+    symbols = (b"NITROPATCHED", b"S3PATCHED")
+
+    present = tuple(
+        symbol
+        for symbol in symbols
+        if symbol in config_data or symbol in oscam_data
+    )
+
+    if len(present) > 1:
+        raise PatchWebIfError(
+            "Conflicting mixed Nitro and legacy patch markers."
+        )
+
+    if present:
+        symbol = present[0]
+        definition, block = marker_parts(symbol)
+
         if (
             config_data[:config_position].endswith(definition)
             and oscam_data[oscam_position:].startswith(
                 block + oscam_nl
             )
-            and config_data.count(b"S3PATCHED") == 1
-            and oscam_data.count(b"S3PATCHED") == 2
+            and config_data.count(symbol) == 1
+            and oscam_data.count(symbol) == 2
         ):
             return WebIfPatchResult(
                 config_data=config_data,
@@ -142,8 +160,12 @@ def prepare_webif_patch(
             )
 
         raise PatchWebIfError(
-            "Conflicting S3PATCHED information."
+            "Conflicting "
+            + symbol.decode("ascii")
+            + " information."
         )
+
+    definition, block = marker_parts(b"NITROPATCHED")
 
     return WebIfPatchResult(
         config_data=(

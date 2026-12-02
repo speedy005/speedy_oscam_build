@@ -72,3 +72,90 @@ def update_source_settings(payload: SourceSettingsUpdate):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+# S3 preferences are stored only; no build is started.
+from app.services.nitro_settings import settings_schema
+from app.services.nitro_preferences import (
+    get_nitro_preferences,
+    set_nitro_preferences,
+)
+
+
+@router.get("/nitro/schema")
+def read_nitro_schema():
+    return settings_schema()
+
+
+@router.get("/nitro")
+def read_nitro_preferences():
+    try:
+        return get_nitro_preferences()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
+
+
+@router.put("/nitro")
+def update_nitro_preferences(payload: dict):
+    try:
+        return set_nitro_preferences(payload)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
+
+
+# Legacy API compatibility. New clients use /nitro.
+from app.services.nitro_preferences import (
+    migrate_legacy_preferences,
+    legacy_preferences_view,
+)
+
+
+@router.get("/s3/schema", deprecated=True)
+def read_legacy_s3_schema():
+    schema = settings_schema()
+
+    general = schema["general"]
+
+    general["S3_UPDATE_CHECK"] = general.pop(
+        "SPEEDY_UPDATE_CHECK"
+    )
+
+    general["S3_URL_CHECK"] = general.pop(
+        "SPEEDY_URL_CHECK"
+    )
+
+    return schema
+
+
+@router.get("/s3", deprecated=True)
+def read_legacy_s3_preferences():
+    return legacy_preferences_view(
+        read_nitro_preferences()
+    )
+
+
+@router.put("/s3", deprecated=True)
+def update_legacy_s3_preferences(payload: dict):
+    try:
+        migrated = migrate_legacy_preferences(payload)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        ) from exc
+
+    return legacy_preferences_view(
+        update_nitro_preferences(migrated)
+    )

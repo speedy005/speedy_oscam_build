@@ -651,14 +651,51 @@ def _prepare_internal_supervisor_archive():
         bundle.writestr("app/__init__.py", "")
         bundle.writestr("app/core/__init__.py", "")
 
-        for path in sorted(core.rglob("*.py")):
-            if path == core / "__init__.py":
-                continue
+        # Explicit repository descriptor policy dependencies.
+        # Do not expose the complete services package.
+        services = root / "app" / "services"
+        manager = services / "source_manager"
+
+        for directory in (services, manager):
+            if (
+                directory.is_symlink()
+                or not directory.is_dir()
+                or not directory.resolve().is_relative_to(root)
+            ):
+                raise ProcessExecutionError(
+                    "Invalid supervisor dependency directory."
+                )
+
+        bundle.writestr("app/services/__init__.py", "")
+        bundle.writestr(
+            "app/services/source_manager/__init__.py", ""
+        )
+
+        repository_dependencies = (
+            "nitro_repository_cli_arguments.py",
+            "nitro_repository_command_fd.py",
+            "nitro_repository_worker.py",
+            "nitro_repository_capture.py",
+            "nitro_repository_output.py",
+        )
+
+        source_files = (
+            *(
+                path for path in sorted(core.rglob("*.py"))
+                if path != core / "__init__.py"
+            ),
+            *(manager / name for name in repository_dependencies),
+        )
+
+        for path in source_files:
+            allowed_directory = (
+                manager if path.parent == manager else core
+            )
 
             if (
                 path.is_symlink()
                 or not path.is_file()
-                or not path.resolve().is_relative_to(core)
+                or not path.resolve().is_relative_to(allowed_directory)
             ):
                 raise ProcessExecutionError(
                     "Invalid supervisor source file."

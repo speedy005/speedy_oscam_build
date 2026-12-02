@@ -57,6 +57,7 @@ def prepare_supervisor_child_descriptors(
     *,
     report_fd,
     control_fd,
+    command=None,
 ):
     """Restrict inherited descriptors to explicit directory handles."""
 
@@ -89,6 +90,76 @@ def prepare_supervisor_child_descriptors(
     ):
         raise ValueError(
             "Supervisor child descriptors overlap control channels."
+        )
+
+    from app.core.nitro_repository_fd_policy import (
+        REPOSITORY_FD_PROTOCOL,
+        REPOSITORY_WORKER_MODULE,
+        NitroRepositoryFDPolicyError,
+        validate_repository_fd_request,
+    )
+
+    repository_request = (
+        type(command) in (tuple, list)
+        and any(
+            type(item) is str
+            and item in (
+                REPOSITORY_FD_PROTOCOL,
+                REPOSITORY_WORKER_MODULE,
+            )
+            for item in command
+        )
+    )
+
+    if repository_request:
+        for fd in pass_fds:
+            os.set_inheritable(fd, False)
+
+        try:
+            if validate_repository_fd_request(
+                command, pass_fds
+            ):
+                return validate_supervisor_pass_fds(
+                    pass_fds
+                )
+
+        except NitroRepositoryFDPolicyError:
+            raise ValueError(
+                "Invalid protected Nitro repository supervisor request."
+            ) from None
+
+        raise ValueError(
+            "Invalid dedicated repository descriptor protocol."
+        )
+
+    from app.core.nitro_url_fd_policy import (
+        FD_PROTOCOL,
+        NitroURLFDPolicyError,
+        validate_url_fd_request,
+    )
+
+    dedicated_request = (
+        type(command) in (tuple, list)
+        and FD_PROTOCOL in command
+    )
+
+    if dedicated_request:
+        # Popen pass_fds transfers the descriptor across exec.
+        # Restore close-on-exec before validating its identity.
+        for fd in pass_fds:
+            os.set_inheritable(fd, False)
+
+        try:
+            if validate_url_fd_request(command, pass_fds):
+                return validate_supervisor_pass_fds(pass_fds)
+
+        except NitroURLFDPolicyError:
+            raise ValueError(
+                "Invalid protected Nitro URL supervisor request."
+            ) from None
+
+        raise ValueError(
+            "Invalid dedicated URL descriptor protocol."
         )
 
     for index, fd in enumerate(pass_fds):
@@ -149,8 +220,24 @@ def run_controlled_supervisor(
                         pass_fds,
                         report_fd=report_fd,
                         control_fd=control_fd,
+                        command=command,
                     )
                 )
+
+                from app.core.nitro_repository_fd_policy import (
+                    validate_repository_fd_request,
+                )
+
+                if validate_repository_fd_request(
+                    command, child_descriptors
+                ):
+                    if (
+                        type(timeout_seconds) not in (int, float)
+                        or timeout_seconds != int(command[9])
+                    ):
+                        raise ValueError(
+                            "Repository worker and supervisor timeout mismatch."
+                        )
 
                 child_options = {}
 

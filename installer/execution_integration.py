@@ -117,11 +117,10 @@ def verify_local_execution_prerequisites(
         )
 
     if (
-        len(preflight.dependency_packages) != 14
-        or len(set(preflight.dependency_packages)) != 14
+        len(preflight.dependency_packages) != 15
+        or len(set(preflight.dependency_packages)) != 15
         or preflight.dependency_lock_sha256 != (
-            "5bdbf5a46b9b48065fdd98079df58c709"
-            "02e84b0920f410b0786ed30b301d85e"
+            'b2180c009222e8345f598aea851a25a080d6f6f1ab43aba136a5d04da5450d14'
         )
     ):
         raise ExecutionIntegrationError(
