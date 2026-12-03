@@ -15,6 +15,7 @@ from installer.download_storage import (
 from installer.github_download import (
     DownloadError,
     download_latest_release,
+    download_release_by_version,
     download_release_asset,
     download_asset_to_storage,
 )
@@ -58,6 +59,7 @@ def prepare_release(
     expected_metadata_sha256: str,
     expected_version=None,
     expected_commit=None,
+    use_pinned_tag=False,
     progress=None,
     opener=None,
 ):
@@ -115,8 +117,9 @@ def prepare_release(
         try:
             emit("release_metadata")
 
-            response = download_latest_release(
-                opener=opener
+            response = (
+                download_release_by_version(expected_version, opener=opener)
+                if use_pinned_tag else download_latest_release(opener=opener)
             )
 
             release = parse_github_release(

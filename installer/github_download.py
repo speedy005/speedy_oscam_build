@@ -393,6 +393,13 @@ def download_latest_release(*, opener=None):
     )
 
 
+def download_release_by_version(version, *, opener=None):
+    """Fetch metadata for a stable tag in the configured repository."""
+    _validate_version(version)
+    endpoint = GITHUB_API_URL.removesuffix("/latest") + "/tags/v" + version
+    return _download(endpoint, limit=MAX_API_BYTES, opener=opener)
+
+
 def download_release_asset(
     asset,
     version,

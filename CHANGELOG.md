@@ -1,3 +1,10 @@
+# Speedy OSCam Build 0.1.3
+
+- Fix dashboard startup, navigation and language selection by loading configuration backup assets from the static route.
+- Support signed update baselines 0.1.1 and 0.1.2 in the native update controller.
+- Pin both release metadata requests to the requested tag and bind readiness to the launched backend process.
+- Journal staged publications before directory exchange and preserve legacy control-directory state on rollback.
+
 # Speedy OSCam Build - Changelog
 
 ## Unreleased

@@ -28,8 +28,8 @@ def test_html_elements(element):
 
 
 def test_assets_registered():
-    assert "js/configuration-backups.js" in HTML
-    assert "css/configuration-backups.css" in HTML
+    assert 'src="/static/js/configuration-backups.js"' in HTML
+    assert 'href="/static/css/configuration-backups.css"' in HTML
 
 
 def test_catalog_endpoint():

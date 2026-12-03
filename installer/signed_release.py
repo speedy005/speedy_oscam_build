@@ -7,6 +7,7 @@ import hmac
 from installer import github_release as policy
 from installer.github_download import (
     download_latest_release,
+    download_release_by_version,
     download_release_asset,
     _download,
     DownloadError,
@@ -217,8 +218,10 @@ def prepare_signed_release(
     try:
         emit("signed_release_metadata")
 
-        response = download_latest_release(
-            opener=opener
+        response = (
+            download_latest_release(opener=opener)
+            if expected_version is None
+            else download_release_by_version(expected_version, opener=opener)
         )
 
         release = parse_github_release(
@@ -327,6 +330,7 @@ def prepare_signed_release(
                     ),
                     expected_version=release.version,
                     expected_commit=metadata.commit,
+                    use_pinned_tag=expected_version is not None,
                     progress=progress,
                     opener=opener,
                 )
