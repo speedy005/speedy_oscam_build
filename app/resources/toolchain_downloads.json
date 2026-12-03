@@ -1,4 +1,32 @@
 {
   "schema_version": 1,
-  "toolchains": []
+  "toolchains": [
+    {
+      "toolchain_id": "vuplus4k_arm",
+      "version": "0.27.0",
+      "provider": "simplebuild",
+      "url": "https://simplebuild.dedyn.io/toolchains/0.27.0/Toolchain-vuplus4k_arm.tar.xz",
+      "filename": "Toolchain-vuplus4k_arm.tar.xz",
+      "sha256": "f0eb3d0b8ead9198cc57d842aab8b735d904fbe2ad9d1e626453620226c2558f",
+      "size_bytes": 53391424
+    },
+    {
+      "toolchain_id": "vuplus4k_armv7",
+      "version": "0.27.0",
+      "provider": "simplebuild",
+      "url": "https://simplebuild.dedyn.io/toolchains/0.27.0/Toolchain-vuplus4k_armv7.tar.xz",
+      "filename": "Toolchain-vuplus4k_armv7.tar.xz",
+      "sha256": "8970a65246c85f59a445b91ab1d0251a3143ec18a914c5bb711c11a040841862",
+      "size_bytes": 52015404
+    },
+    {
+      "toolchain_id": "vuplus4k_armv7a",
+      "version": "0.27.0",
+      "provider": "simplebuild",
+      "url": "https://simplebuild.dedyn.io/toolchains/0.27.0/Toolchain-vuplus4k_armv7a.tar.xz",
+      "filename": "Toolchain-vuplus4k_armv7a.tar.xz",
+      "sha256": "55cdf003df595d3b6bbac2821d580f66ba85da96d8dd801f4f1c0385da91c0f1",
+      "size_bytes": 45459392
+    }
+  ]
 }

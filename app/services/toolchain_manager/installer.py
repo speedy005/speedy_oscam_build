@@ -288,6 +288,14 @@ def install_toolchain(
             if staged_installation != staging_parent / toolchain_id:
                 raise ValueError("Unexpected staging directory.")
 
+            if not original_mode:
+                from app.services.toolchain_manager.arm_build_dependencies import provision_arm_build_dependencies
+
+                provision_arm_build_dependencies(
+                    staged_installation, work_dir, item,
+                    resolver=resolve_addresses, transport=verified_transport,
+                )
+
             installation_metadata = create_metadata(metadata_entry)
 
             write_metadata(
