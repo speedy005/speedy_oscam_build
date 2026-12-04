@@ -33,10 +33,12 @@ def _require_within(path, root):
 
 def provision_arm_build_dependencies(root, work, item, *, resolver, transport):
     """Build and verify OpenSSL and libatomic before the caller activates staging."""
-    prefix = item["compiler"].strip()
+    prefix = item.get("compiler", "").strip()
     match = _ARM_TARGET.fullmatch(prefix)
-    flags = (item["default_use"] + " " + item["extra_use"]).split()
-    if match is None or not {"USE_LIBCRYPTO", "USE_SSL"}.intersection(flags):
+    if match is None:
+        return
+    flags = (item.get("default_use", "") + " " + item.get("extra_use", "")).split()
+    if not {"USE_LIBCRYPTO", "USE_SSL"}.intersection(flags):
         return
 
     root = root.resolve(strict=True)
