@@ -1,10 +1,14 @@
-# Speedy OSCam Build Station
+![Speedy OSCam Build Station](speedy_oscam_build-banner.png)
 
-A web-based build management application integrated into OSCam Patch Manager.
+# ⚡ Speedy OSCam Build Station
 
-It provides OSCam source management, build configuration, toolchain management and build monitoring.
+**COMPILE. OPTIMIZE. DEPLOY.**
 
-## Features
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/) [![FastAPI](https://img.shields.io/badge/FastAPI-Web%20Interface-009688)](https://fastapi.tiangolo.com/) ![Profiles](https://img.shields.io/badge/Toolchain%20profiles-101-blueviolet) ![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20WSL-orange)
+
+A web-based build management application integrated into OSCam Patch Manager. Manage OSCam sources, configure builds, manage toolchains and monitor build progress from a central web interface.
+
+## 🚀 Features
 
 - FastAPI-based web interface
 - OSCam source catalog and source management
@@ -15,13 +19,13 @@ It provides OSCam source management, build configuration, toolchain management a
 - Runtime data stored separately from the source repository
 - Automated test suite
 
-## Requirements
+## 📋 Requirements
 
 - Python 3.11 or newer (tested with Python 3.14)
 - Linux environment (Ubuntu under WSL is supported)
 - pip and Python virtual environment support
 
-## Installation
+## 📦 Installation
 
 The Build Station is installed together with OSCam Patch Manager.
 
@@ -30,67 +34,83 @@ The Patch Manager installer creates a shared `.venv` and installs dependencies f
 - `requirements.txt`
 - `oscam_build_station/requirements.txt`
 
-For standalone development, enter this directory and create a virtual environment:
+For standalone development, enter the Build Station directory and create a virtual environment:
 
-    cd oscam_build_station
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements-dev.txt
+```bash
+cd oscam_build_station
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
 
-## Start the application
+If you are already in the Build Station directory, skip the `cd` command.
 
-From this directory:
+## ▶️ Start the application
 
-    python -m app
+From the Build Station directory:
 
-The protected launcher acquires exclusive runtime ownership before
-initializing the build monitor. Do not start the API directly with
-Uvicorn.
+```bash
+python -m app
+```
 
-Writable runtime directories must remain inside OSCAM_DATA_DIR.
-The standalone launcher uses localhost port 8765 and one worker.
+The protected launcher acquires exclusive runtime ownership before initializing the build monitor. **Do not start the API directly with Uvicorn.**
 
-Open the application at http://127.0.0.1:8765.
+Writable runtime directories must remain inside `OSCAM_DATA_DIR`. The standalone launcher uses localhost port 8765 and one worker.
 
-API documentation: http://127.0.0.1:8765/docs
+- [Open Build Station](http://127.0.0.1:8765)
+- [API documentation](http://127.0.0.1:8765/docs)
 
-## Run tests
+## 🧪 Run tests
 
-    pytest -q
+```bash
+pytest -q
+```
 
-## Toolchain management
+## 🛠️ Toolchain management
 
 The 101 toolchain configuration profiles are stored in:
 
-    app/resources/toolchains/
+```text
+app/resources/toolchains/
+```
 
-Toolchain downloads and installations are designed to be initiated explicitly by the user. Downloaded archives and installed compiler toolchains are runtime data and must not be committed to this repository.
+Toolchain downloads and installations are designed to be initiated explicitly by the user. Downloaded archives and installed compiler toolchains are runtime data and must not be committed to this repository. The catalog contains configuration profiles, not 101 preinstalled compilers.
 
-The default runtime data directory is:
+Default runtime data directory:
 
-    ~/.local/share/speedy-oscam-build/
+```text
+~/.local/share/speedy-oscam-build/
+```
 
-## Configuration
+## ⚙️ Configuration
 
 Runtime paths and application settings can be configured using environment variables, including:
 
-- `OSCAM_DATA_DIR`
-- `OSCAM_LOG_DIR`
-- `OSCAM_ARTIFACT_DIR`
-- `OSCAM_SOURCE_CONFIG_DIR`
-- `OSCAM_API_HOST`
-- `OSCAM_API_PORT`
+| Variable |
+| --- |
+| `OSCAM_DATA_DIR` |
+| `OSCAM_LOG_DIR` |
+| `OSCAM_ARTIFACT_DIR` |
+| `OSCAM_SOURCE_CONFIG_DIR` |
+| `OSCAM_API_HOST` |
+| `OSCAM_API_PORT` |
 
-## Licensing and provenance
+## 🔒 Security notes
+
+- Toolchain configuration files are parsed as data and are not executed as shell scripts.
+- Downloads are restricted to validated HTTPS sources.
+- Archive extraction includes path and file-type checks.
+- Runtime data, downloaded archives and installed toolchains are kept outside the source repository.
+
+## 📜 Licensing and provenance
 
 Toolchain configuration files retain their original licensing and provenance information. See:
 
 - `app/resources/TOOLCHAINS-LICENSE-GPL-3.0.txt`
 - `app/resources/TOOLCHAINS-ORIGIN.txt`
 
-## Security notes
+---
 
-- Toolchain configuration files are parsed as data and are not executed as shell scripts.
-- Downloads are restricted to validated HTTPS sources.
-- Archive extraction includes path and file-type checks.
-- Runtime data, downloaded archives and installed toolchains are kept outside the source repository.
+**Speedy OSCam Build Station · speedy005**
+
+[GitHub repository](https://github.com/speedy005/speedy_oscam_build)
